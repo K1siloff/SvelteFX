@@ -8,19 +8,19 @@ Counted after the page settled for 4 s and two forced garbage collections (Chrom
 
 | After cycle | JS heap (MB) | DOM nodes | JS event listeners |
 | ----------- | ------------ | --------- | ------------------ |
-| 50 | 3.18 | 573 | 58 |
-| 100 | 3.29 | 573 | 58 |
-| 150 | 3.34 | 573 | 58 |
-| 200 | 3.34 | 573 | 58 |
-| 250 | 3.36 | 573 | 58 |
-| 300 | 3.47 | 573 | 58 |
-| 350 | 3.46 | 573 | 58 |
-| 400 | 3.46 | 573 | 58 |
-| 450 | 3.50 | 573 | 58 |
-| 500 | 3.50 | 573 | 58 |
-| 550 | 3.51 | 573 | 58 |
+| 50 | 3.33 | 586 | 64 |
+| 100 | 3.43 | 586 | 64 |
+| 150 | 3.47 | 586 | 64 |
+| 200 | 3.49 | 586 | 64 |
+| 250 | 3.52 | 586 | 64 |
+| 300 | 3.64 | 586 | 64 |
+| 350 | 3.63 | 586 | 64 |
+| 400 | 3.64 | 586 | 64 |
+| 450 | 3.65 | 586 | 64 |
+| 500 | 3.67 | 586 | 64 |
+| 550 | 3.66 | 586 | 64 |
 
-Heap snapshots of the first and the last sample, compared: objects of the page +15 (-2 KB); what V8 compiled meanwhile (optimized functions, its internal tables) +337 KB. The JS heap figure includes both.
+Heap snapshots of the first and the last sample, compared: objects of the page +9 (+4 KB); what V8 compiled meanwhile (optimized functions, its internal tables) +338 KB. The JS heap figure includes both.
 
 From the first to the last sample: DOM nodes +0, listeners +0, JS heap +0.33 MB. Page errors: 0.
 

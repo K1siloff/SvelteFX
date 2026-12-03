@@ -32,6 +32,7 @@ const MARKERS = {
 	form: 'function createForm',
 	notifications: 'function createNotifications',
 	virtual: 'function virtualRange',
+	virtualizer: 'function createVirtualizer',
 	storage: 'function kvpStorage',
 	focus: 'function focusTrap',
 	motion: 'function currentMotion',
@@ -95,6 +96,12 @@ const CASES = [
 		code: `export { virtualRange } from ${JSON.stringify(KIT)};`,
 		has: ['virtual'],
 		budget: 400
+	},
+	{
+		name: 'kit: createVirtualizer',
+		code: `export { createVirtualizer } from ${JSON.stringify(KIT)};`,
+		has: ['virtualizer'],
+		budget: 1100
 	},
 	{
 		name: 'kit: transitions',

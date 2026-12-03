@@ -60,114 +60,114 @@
 	"samples": [
 		{
 			"cycle": 50,
-			"heap": 3.184619903564453,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.3335418701171875,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true,
 			"snapshot": {
 				"engine": {
-					"count": 36248,
-					"size": 2031847
+					"count": 37535,
+					"size": 2188320
 				},
 				"page": {
-					"count": 40113,
-					"size": 2309704
+					"count": 40809,
+					"size": 2325584
 				}
 			}
 		},
 		{
 			"cycle": 100,
-			"heap": 3.2889747619628906,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.426990509033203,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 150,
-			"heap": 3.337371826171875,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.4684829711914062,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 200,
-			"heap": 3.343524932861328,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.489856719970703,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 250,
-			"heap": 3.3614883422851562,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.5153846740722656,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 300,
-			"heap": 3.473926544189453,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.6362838745117188,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 350,
-			"heap": 3.45672607421875,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.6304473876953125,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 400,
-			"heap": 3.464733123779297,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.6386184692382812,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 450,
-			"heap": 3.4995880126953125,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.645519256591797,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 500,
-			"heap": 3.4998092651367188,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.6693191528320312,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true
 		},
 		{
 			"cycle": 550,
-			"heap": 3.513469696044922,
-			"nodes": 573,
-			"listeners": 58,
+			"heap": 3.6638031005859375,
+			"nodes": 586,
+			"listeners": 64,
 			"home": true,
 			"snapshot": {
 				"engine": {
-					"count": 37654,
-					"size": 2376563
+					"count": 39030,
+					"size": 2534516
 				},
 				"page": {
-					"count": 40128,
-					"size": 2307812
+					"count": 40818,
+					"size": 2329972
 				}
 			}
 		}
 	],
 	"objects": {
 		"engine": {
-			"count": 1406,
-			"size": 344716
+			"count": 1495,
+			"size": 346196
 		},
 		"page": {
-			"count": 15,
-			"size": -1892
+			"count": 9,
+			"size": 4388
 		}
 	},
 	"growth": {
-		"heap": 0.32884979248046875,
+		"heap": 0.33026123046875,
 		"nodes": 0,
 		"listeners": 0
 	},

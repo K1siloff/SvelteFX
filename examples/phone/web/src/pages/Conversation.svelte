@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { nuiResource } from '@sveltefx/kit';
-	import { tick } from 'svelte';
+	import VirtualList from '@sveltefx/kit/VirtualList.svelte';
 	import { bridge, list, type Message } from '../bridge.js';
 	import Icon from '../Icon.svelte';
 	import { contacts, format_time, notifications, settings } from '../phone.js';
@@ -12,7 +12,6 @@
 	const messages = $derived(list($thread.data));
 
 	let draft = $state('');
-	let scroller: HTMLElement | undefined = $state();
 
 	$effect(() => {
 		void thread.load({ contact: params.contact });
@@ -24,12 +23,6 @@
 		return bridge.on('messages:new', (message) => {
 			if (message.contact === current) thread.mutate((list) => [...(list ?? []), message]);
 		});
-	});
-
-	// Keeps the newest message in view.
-	$effect(() => {
-		void messages.length;
-		void tick().then(() => scroller?.scrollTo({ top: scroller.scrollHeight }));
 	});
 
 	async function send(event: SubmitEvent) {
@@ -60,17 +53,31 @@
 
 <section class="page">
 	<h1>{contact?.name ?? params.contact}</h1>
-	<ol class="messages" bind:this={scroller} aria-live="polite">
-		{#each messages as message (message.id)}
-			<li class:me={message.from === 'me'} class:pending={message.id < 0}>
-				<p>{message.text}</p>
-				<small>{message.id < 0 ? 'Sending...' : format_time(message.time, $settings.clock24)}</small
-				>
-			</li>
-		{:else}
-			<li class="empty">{$thread.loading ? 'Loading...' : 'No message yet.'}</li>
-		{/each}
-	</ol>
+	<!-- Starts at the newest message and stays there as messages arrive, unless the player scrolls
+	     up; each bubble is measured, so long messages take the room they need. -->
+	<div class="thread" aria-live="polite">
+		<VirtualList
+			items={messages}
+			reverse
+			estimateSize={44}
+			gap={6}
+			key={(message) => message.id}
+			class="messages"
+			label="Messages"
+		>
+			{#snippet children(message)}
+				<div class="bubble" class:me={message.from === 'me'} class:pending={message.id < 0}>
+					<p>{message.text}</p>
+					<small
+						>{message.id < 0 ? 'Sending...' : format_time(message.time, $settings.clock24)}</small
+					>
+				</div>
+			{/snippet}
+			{#snippet empty()}
+				<p class="empty">{$thread.loading ? 'Loading...' : 'No message yet.'}</p>
+			{/snippet}
+		</VirtualList>
+	</div>
 	<form onsubmit={send}>
 		<input
 			bind:value={draft}
@@ -96,36 +103,37 @@
 		font-size: 18px;
 	}
 
-	.messages {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		margin: 0;
-		padding: 4px 12px;
-		overflow: auto;
-		list-style: none;
+	.thread {
+		min-height: 0;
 	}
 
-	li {
+	.thread :global(.messages) {
+		box-sizing: border-box;
+		height: 100%;
+		padding: 4px 12px;
+	}
+
+	.bubble {
+		width: fit-content;
 		max-width: 78%;
 		padding: 6px 10px;
 		border-radius: 14px;
 		background: rgb(255 255 255 / 0.14);
 	}
 
-	li.me {
-		align-self: flex-end;
+	.bubble.me {
+		margin-left: auto;
 		background: #2563eb;
 	}
 
-	li.pending {
+	.bubble.pending {
 		opacity: 0.6;
 	}
 
-	li.empty {
-		align-self: center;
-		background: none;
+	.empty {
+		margin: 12px 0;
 		color: #a1a1aa;
+		text-align: center;
 	}
 
 	p {

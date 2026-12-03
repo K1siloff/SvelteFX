@@ -26,5 +26,5 @@
 - **Patches over resends.** For large lists, send the whole list once, then single changes (`sync(...).patch(path, value)`). When Lua can only resend everything, `sync` with a `key` still writes only what changed.
 - **Immutable values in `createState`.** Change them with `set`, `update` or `patch`; selectors and subscribers compare by reference, and mutating in place skips them.
 - **Select narrowly.** `state.select((s) => s.money)` notifies only when `money` changes; a component reading the whole state re-renders on every change.
-- **Long lists.** `VirtualList` keeps only the visible rows in the page (2000-slot inventory in `examples/kit`).
+- **Long lists.** `VirtualList` keeps only the visible rows in the page, with fixed or measured sizes (2000-slot inventory in `examples/kit`, chat history in `examples/phone`).
 - **Measure.** The DevTools Profiler shows which components update and how long flushes take; `pnpm bench:nui` compares whole workloads with Svelte and React.

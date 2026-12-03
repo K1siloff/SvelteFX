@@ -7,7 +7,7 @@ What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge
 | Data from a Lua callback            | `nuiResource`: states, cancellation, stale-answer protection, cache                                      | hand-written `fetch` + flags                                                     |
 | Settings that survive cache wipe    | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`                                        | `localStorage` (cleared with cache)                                              |
 | Undo / redo, snapshots              | `createState({ history })`                                                                               | none                                                                             |
-| 2000-slot inventory                 | `VirtualList` (list or grid): only visible slots in the page                                             | none built in                                                                    |
+| 2000-slot inventory, chat history   | `VirtualList`: fixed or measured sizes, grid, horizontal, chat, sticky headers, scroll anchoring         | none built in (react-window, TanStack Virtual, virtua are separate)              |
 | Game-style menu                     | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items                                             | none                                                                             |
 | Confirm dialog                      | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI                                        | native `<dialog>`; Escape also closes the NUI                                    |
 | Toasts from Lua                     | `createNotifications().listen(bridge, 'notify')` + `Notifications`                                       | none                                                                             |
@@ -105,7 +105,31 @@ Import each from its own path; they are styled with CSS variables (`--sfx-surfac
 </VirtualList>
 ```
 
-Renders the visible rows plus `overscan`; `columns` makes a grid; `scrollToIndex(i, 'start' | 'nearest')` is exported. Without `key`, rows are reused while scrolling. `virtualRange()` exposes the computation for custom layouts.
+Renders the items in view plus `overscan` rows; the rest of the list is one empty box of the right size. Without `key`, rows are reused while scrolling.
+
+Items that size themselves (messages, cards with text) take `estimateSize` instead of `itemHeight`: each rendered item is measured (one `ResizeObserver` for the list) and its real size kept, by `key`, when `items` changes.
+
+```svelte
+<VirtualList
+  items={messages}
+  reverse
+  estimateSize={44}
+  gap={6}
+  key={(m) => m.id}
+  onStartReached={loadOlder}
+>
+  {#snippet children(message)}<Bubble {message} />{/snippet}
+</VirtualList>
+```
+
+- **Offsets in O(log n).** Sizes live in a Fenwick tree: finding the item at a scroll position, or moving everything after an item that grew, costs about 17 steps for 100,000 items. Grid rows take the size of their tallest item.
+- **Nothing jumps.** An item above the view that grows or shrinks moves the view with it, in the same frame, before paint (checked in Chromium: 200 frames scrolling up through never-measured items of 20 to 110 px, no visible item moved). Items added above the view (older messages loaded) leave the one being read where it was, with `key`.
+- **Chat.** `reverse` starts at the last item, aligns a short conversation to the bottom and stays at the end while messages arrive or grow, until the player scrolls up; `scrollToEnd()` sticks it again.
+- **Scrolling to an item.** `scrollToIndex(i, { align: 'start' | 'center' | 'end' | 'nearest', smooth })`: sizes found on the way move the target, so it is corrected on the following frames until the item stands where asked (exact to the pixel for item 70,000 of 100,000, none measured beforehand). Also `scrollToOffset(px)`, `scrollToEnd()`, `getRange()`.
+- **Sticky headers.** `sticky={[0, 50, 120]}`: the header of the section in view stays at the top, pushed away by the next one.
+- **Also** `horizontal` (with `itemSize` or `estimateSize`, `width`), `keepMounted` (indices kept in the page out of view, a focused input), `onRangeChange`, `onEndReached` / `onStartReached` (once per item count, within `threshold` px, for infinite lists), padding on the list respected.
+
+`createVirtualizer()` is the layout without the component (custom renderers, canvas); `virtualRange()` the fixed-size computation.
 
 ### Menu
 

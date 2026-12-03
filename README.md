@@ -109,11 +109,11 @@ Measured apart from any rendering ([`results/overhead.md`](benchmarks/nui/result
 
 ### Long sessions
 
-A NUI page stays open for hours while menus open and close. `pnpm bench:soak` drives the production build of [`examples/phone`](examples/phone) as Lua does: 500 cycles, 4,000 page changes by `router:navigate` messages two frames apart (transitions cut short), 500 incoming messages with their notifications, a conversation page created and destroyed twice per cycle. After a forced garbage collection, from cycle 50 to cycle 550 ([`results/soak.md`](benchmarks/nui/results/soak.md)):
+A NUI page stays open for hours while menus open and close. `pnpm bench:soak` drives the production build of [`examples/phone`](examples/phone) as Lua does: 500 cycles, 4,000 page changes by `router:navigate` messages two frames apart (transitions cut short), 500 incoming messages with their notifications, a conversation page (a measured, reverse `VirtualList`) created and destroyed twice per cycle. After a forced garbage collection, from cycle 50 to cycle 550 ([`results/soak.md`](benchmarks/nui/results/soak.md)):
 
-- DOM nodes: 573 → 573. JS event listeners: 58 → 58.
-- Objects of the page (heap snapshots compared): +15 objects, 2 KB less.
-- JS heap: +0.33 MB, all of it code V8 optimized meanwhile (+337 KB of compiled functions and engine tables).
+- DOM nodes: 586 → 586. JS event listeners: 64 → 64.
+- Objects of the page (heap snapshots compared): +9 objects, +4 KB.
+- JS heap: +0.33 MB, all of it code V8 optimized meanwhile (+338 KB of compiled functions and engine tables).
 
 Every step is checked to show its page, and the run fails if nodes, listeners or page objects grow. The same run with one `window.addEventListener` left in the conversation page ends with +120 listeners and +1,120 DOM nodes: the forgotten listener keeps every destroyed page alive. The kit's [leak detection](packages/kit/README.md) names that line during development.
 

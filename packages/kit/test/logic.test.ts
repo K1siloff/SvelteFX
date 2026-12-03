@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBridge, type StandardSchemaV1 } from '@sveltefx/fivem-bridge';
-import { createForm, createNotifications, scrollTopFor, virtualRange } from '../src/index.js';
+import {
+	createForm,
+	createNotifications,
+	createVirtualizer,
+	scrollTopFor,
+	virtualRange
+} from '../src/index.js';
 
 describe('virtualRange', () => {
 	it('renders the visible rows plus overscan', () => {
@@ -202,5 +208,71 @@ describe('createForm', () => {
 		form.reset();
 		expect(form.current.values).toBe(initial);
 		expect(form.current.dirty).toBe(false);
+	});
+});
+
+describe('createVirtualizer', () => {
+	it('lays out estimated rows, then measured ones, in O(log n)', () => {
+		const v = createVirtualizer({ count: 1000, estimateSize: 20, gap: 2 });
+		expect(v.total()).toBe(1000 * 22 - 2);
+		expect(v.offsetOf(10)).toBe(220);
+		expect(v.indexAt(221)).toBe(10);
+		expect(v.range(220, 100, 0)).toEqual({ start: 10, end: 15 });
+
+		// item 5 measures 120 px instead of 20: everything after it moves down by 100
+		expect(v.measure(5, 120)).toBe(100);
+		expect(v.measure(5, 120)).toBe(0);
+		expect(v.measured(5)).toBe(true);
+		expect(v.measured(6)).toBe(false);
+		expect(v.offsetOf(5)).toBe(110);
+		expect(v.offsetOf(6)).toBe(232);
+		expect(v.offsetOf(10)).toBe(320);
+		expect(v.indexAt(200)).toBe(5);
+		expect(v.indexAt(232)).toBe(6);
+		expect(v.total()).toBe(1000 * 22 - 2 + 100);
+	});
+
+	it('sizes a grid row by its tallest item', () => {
+		const v = createVirtualizer({ count: 10, estimateSize: 50, columns: 3 });
+		expect(v.rows).toBe(4);
+		v.measure(4, 80);
+		v.measure(3, 60);
+		expect(v.sizeOf(5)).toBe(80);
+		expect(v.offsetOf(6)).toBe(130);
+		v.measure(4, 40);
+		expect(v.sizeOf(5)).toBe(60);
+		expect(v.indexAt(115)).toBe(6);
+		expect(v.range(0, 60, 0)).toEqual({ start: 0, end: 6 });
+	});
+
+	it('keeps known sizes on reset and aligns scroll targets', () => {
+		const v = createVirtualizer({ count: 100, estimateSize: 10 });
+		v.reset({ count: 100, estimateSize: 10 }, (i) => (i === 0 ? 50 : undefined));
+		expect(v.offsetOf(1)).toBe(50);
+		expect(v.offsetFor(20, 100, 0, 'start')).toBe(240);
+		expect(v.offsetFor(20, 100, 0, 'end')).toBe(150);
+		expect(v.offsetFor(20, 100, 0, 'center')).toBe(195);
+		expect(v.offsetFor(20, 100, 0, 'nearest')).toBe(150);
+		expect(v.offsetFor(20, 100, 200, 'nearest')).toBe(200);
+		expect(v.offsetFor(99, 100, 0, 'start')).toBe(v.total() - 100);
+	});
+
+	it('matches a plain sum on random sizes', () => {
+		let seed = 7;
+		const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+		const v = createVirtualizer({ count: 777, estimateSize: 30, gap: 1 });
+		const sizes = Array.from({ length: 777 }, () => 30);
+		for (let n = 0; n < 2000; n++) {
+			const i = Math.floor(random() * 777);
+			sizes[i] = Math.round(random() * 200);
+			v.measure(i, sizes[i]);
+		}
+		let offset = 0;
+		for (let i = 0; i < 777; i++) {
+			expect(v.offsetOf(i)).toBe(offset);
+			expect(v.indexAt(offset + sizes[i] / 2)).toBe(sizes[i] === 0 ? v.indexAt(offset) : i);
+			offset += sizes[i] + 1;
+		}
+		expect(v.total()).toBe(offset - 1);
 	});
 });

@@ -27,6 +27,12 @@ export {
 export { select, type ReadableValue } from './store.js';
 export { scrollTopFor, virtualRange, type VirtualInput, type VirtualRange } from './virtual.js';
 export {
+	createVirtualizer,
+	type ScrollAlign,
+	type Virtualizer,
+	type VirtualizerOptions
+} from './virtualizer.js';
+export {
 	createNotifications,
 	type Notification,
 	type NotificationInput,

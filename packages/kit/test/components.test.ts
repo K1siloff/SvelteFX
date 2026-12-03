@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { createBridge } from '@sveltefx/fivem-bridge';
 import VirtualList from '../src/components/VirtualList.svelte';
+import VirtualHost from './fixtures/VirtualHost.svelte';
 import Dialog from '../src/components/Dialog.svelte';
 import Menu from '../src/components/Menu.svelte';
 import Notifications from '../src/components/Notifications.svelte';
@@ -81,8 +82,10 @@ describe('VirtualList', () => {
 			);
 		expect(positions()[0]).toBe('99');
 		expect(positions()).toHaveLength(9);
+		const first = target.querySelector('[role="listitem"]') as HTMLElement;
+		expect(first.style.transform).toBe('translateY(1960px)');
 		const rows = target.querySelector('[role="list"]') as HTMLElement;
-		expect(rows.style.paddingTop).toBe('1960px');
+		expect(rows.style.height).toBe('100000px');
 		expect(target.querySelector('[role="listitem"]')?.getAttribute('aria-setsize')).toBe('5000');
 	});
 
@@ -98,6 +101,67 @@ describe('VirtualList', () => {
 		(instance.scrollToIndex as (i: number, a: string) => void)(1234, 'start');
 		flushSync();
 		expect(target.querySelector('span')?.textContent).toBe('Item 1234');
+	});
+
+	it('keeps mounted and sticky items, reports its range and the end', () => {
+		const ranges: Array<{ start: number; end: number }> = [];
+		let ends = 0;
+		const { target } = render(VirtualList, {
+			items,
+			itemHeight: 20,
+			height: 100,
+			overscan: 0,
+			keepMounted: [4000],
+			sticky: [0, 50],
+			onRangeChange: (range: { start: number; end: number }) => ranges.push(range),
+			onEndReached: () => ends++,
+			children: row
+		});
+		const positions = () =>
+			Array.from(target.querySelectorAll('[role="listitem"]'), (r) =>
+				Number(r.getAttribute('aria-posinset'))
+			);
+		expect(positions()).toEqual([1, 2, 3, 4, 5, 4001]);
+		expect(ranges.at(-1)).toEqual({ start: 0, end: 5 });
+
+		const viewport = target.querySelector('.sfx-virtual') as HTMLElement;
+		Object.defineProperty(viewport, 'scrollTop', { value: 1210, writable: true });
+		viewport.dispatchEvent(new Event('scroll'));
+		flushSync();
+		// header 50 is pinned at the top of the view, item 4000 stays mounted
+		expect(positions()).toEqual([51, 61, 62, 63, 64, 65, 66, 4001]);
+		const pinned = target.querySelector('.sfx-virtual-pinned') as HTMLElement;
+		expect(pinned.getAttribute('aria-posinset')).toBe('51');
+		expect(pinned.style.transform).toBe('translateY(1210px)');
+		expect(ends).toBe(0);
+
+		Object.defineProperty(viewport, 'scrollTop', { value: 99_900, writable: true });
+		viewport.dispatchEvent(new Event('scroll'));
+		flushSync();
+		expect(ends).toBe(1);
+	});
+
+	it('keeps the item in view where it was when items are added above it', () => {
+		const { target, instance } = render(VirtualHost, {
+			initial: items.slice(0, 200),
+			itemHeight: 20,
+			height: 100,
+			overscan: 0,
+			key: (item: { slot: number }) => item.slot,
+			children: row
+		});
+		const viewport = target.querySelector('.sfx-virtual') as HTMLElement;
+		Object.defineProperty(viewport, 'scrollTop', { value: 1000, writable: true });
+		viewport.dispatchEvent(new Event('scroll'));
+		flushSync();
+		const first = () => target.querySelector('span')?.textContent;
+		expect(first()).toBe('Item 50');
+		(instance.prepend as (more: unknown[]) => void)(
+			Array.from({ length: 10 }, (_, i) => ({ slot: -1 - i, name: `New ${i}` }))
+		);
+		flushSync();
+		expect(viewport.scrollTop).toBe(1200);
+		expect(first()).toBe('Item 50');
 	});
 });
 
