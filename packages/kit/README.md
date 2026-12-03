@@ -141,6 +141,18 @@ notifications.push({ message: 'Low fuel', type: 'warning', id: 'fuel' }); // sam
 
 `<Notifications {notifications} position="top-right" />` announces them to screen readers (`status` / `alert`), pauses the timer under the pointer, uses inline Lucide icons.
 
+### ErrorBoundary
+
+`<svelte:boundary>` with a fallback and a report: when its children throw while rendering or updating, it shows "Something went wrong" (or `name` + "stopped working") with a Retry button instead of an empty page, and reports the error with `bridge.reportError`, so `forwardErrors(bridge)` prints it in the F8 console.
+
+```svelte
+<ErrorBoundary {bridge} name="Bank" details={import.meta.env.DEV}>
+  <Bank />
+</ErrorBoundary>
+```
+
+`fallback` (a snippet receiving `error` and `reset`) replaces the default screen; `onerror` is called too.
+
 ### KeepAlive
 
 ```svelte

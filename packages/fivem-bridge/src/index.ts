@@ -21,6 +21,7 @@ export {
 	type VisibilityOptions
 } from './bridge.js';
 export { getResourceName, isNui } from './env.js';
+export { forwardErrors, type ForwardedError, type ForwardErrorsOptions } from './forward.js';
 export {
 	NuiAbortError,
 	NuiCallbackError,

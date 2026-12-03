@@ -219,6 +219,25 @@ With `inspect: true` (or `{ limit }`), `bridge.inspector` records the last messa
 bridge.inspector?.subscribe((entries) => console.table(entries.slice(-10)));
 ```
 
+## Page errors in the F8 console
+
+In game, errors of a NUI page only show in the CEF DevTools (`nui_devtools`). `forwardErrors` sends them to Lua, which prints them in the F8 console:
+
+```ts
+import { forwardErrors } from '@sveltefx/fivem-bridge';
+
+forwardErrors(bridge); // uncaught errors, unhandled rejections, and what the bridge reports
+```
+
+```text
+[sveltefx] page error (event-handler) in hud:speed: TypeError: speed.toFixed is not a function
+at speed (https://cfx-nui-my-hud/assets/index.js:1:2345)
+```
+
+At most 20 errors a minute are sent (`limit`); the count of the others comes with the next one. Outside FiveM nothing is sent. `bridge.reportError(error, { name })` reports an error the page caught itself (the kit's `ErrorBoundary` does), and `bridge.onReport(listener)` sees every reported error. In Lua, `SvelteFX.onPageError(fn)` receives `{ kind, name, message, stack?, dropped? }`, for example to send it to a server log.
+
+`forwardErrors` is a separate function: a page that does not call it does not bundle it.
+
 ## Lua API
 
 | Function                                                        | Description                                                                                                                    |
@@ -231,6 +250,7 @@ bridge.inspector?.subscribe((entries) => console.table(entries.slice(-10)));
 | `SvelteFX.setVisible(visible, { focus?, cursor?, keepInput? })` | Show/hide the page and set the NUI focus.                                                                                      |
 | `SvelteFX.isVisible()`, `SvelteFX.isReady()`                    | State.                                                                                                                         |
 | `SvelteFX.onReady(fn)`, `SvelteFX.onClose(fn)`                  | Lifecycle handlers.                                                                                                            |
+| `SvelteFX.onPageError(fn)`                                      | Errors forwarded by the page (`forwardErrors`), after they are printed in F8.                                                  |
 | `SvelteFX.enableStorage({ prefix?, maxSize? })`                 | Lets the page keep data in the client resource KVP (`kvpStorage` in `@sveltefx/kit`). Off until called.                        |
 
 Requires Lua 5.5 (FiveM for GTA V Enhanced). Tests: `pnpm test:lua` runs the file on a real Lua 5.5 VM with the FiveM natives mocked.

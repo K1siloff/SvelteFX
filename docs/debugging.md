@@ -22,6 +22,8 @@ Most of the work happens in a normal browser; the game is for checking what only
 | `event-handler`  | A handler of `on()` threw. Other handlers still ran.                                                                                                                                                             |
 | `validation`     | A message failed its validator and was not delivered.                                                                                                                                                            |
 | `call` / `ready` | A callback or the ready handshake failed where no caller can catch it.                                                                                                                                           |
+| `page`           | An uncaught error or unhandled rejection, seen by `forwardErrors`.                                                                                                                                               |
+| `component`      | Reported by the page with `bridge.reportError()`, e.g. by the kit's `ErrorBoundary`.                                                                                                                             |
 | `lifecycle`      | Likely bug, reported once per name: more than `maxListeners` (100) handlers for one message, usually a component that calls `on()` on mount and never removes the handler; or a handler added after `dispose()`. |
 
 4. For a component that renders too often, `$inspect.trace()` (Svelte) inside an effect or derived prints which dependency triggered it.
@@ -29,6 +31,7 @@ Most of the work happens in a normal browser; the game is for checking what only
 ## In the game
 
 - Point `ui_page` at the Vite dev server (`ui_page "http://localhost:5173"`) to get hot reload inside FiveM, and back to `dist/index.html` before shipping.
+- With `forwardErrors(bridge)` (all the examples call it), page errors are printed in the F8 console with their first stack frames, next to the Lua errors: no need to open the DevTools to see that something broke. `SvelteFX.onPageError` gets them in Lua too.
 - The client console command `nui_devtools` opens Chromium's DevTools for NUI pages: the same Console, Network (NUI callbacks are `fetch` requests to `https://<resource>/<name>`) and Performance panels as in a browser. The in-page `Devtools` panel works there too.
 - `restart <resource>` reloads the page and the Lua side together. `sveltefx.lua` releases NUI focus when the resource stops, so a crash or restart does not leave the cursor stuck.
 - Messages sent before the page is ready are held by `sveltefx.lua` until `bridge.ready()`; if nothing arrives, check that the page calls it once mounted.

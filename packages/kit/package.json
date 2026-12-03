@@ -33,6 +33,10 @@
       "svelte": "./dist/components/Dialog.svelte",
       "default": "./dist/components/Dialog.svelte"
     },
+    "./ErrorBoundary.svelte": {
+      "svelte": "./dist/components/ErrorBoundary.svelte",
+      "default": "./dist/components/ErrorBoundary.svelte"
+    },
     "./Menu.svelte": {
       "svelte": "./dist/components/Menu.svelte",
       "default": "./dist/components/Menu.svelte"

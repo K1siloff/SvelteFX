@@ -24,6 +24,7 @@ const KIT = path.join(root, 'packages/kit/dist/index.js');
 /** Top-level functions of each module, as they appear in an unminified bundle. */
 const MARKERS = {
 	bridge: 'function createBridge',
+	forward: 'function forwardErrors',
 	testing: 'function createTestBridge',
 	router: 'function createRouter',
 	resource: 'function createResource',
@@ -44,6 +45,12 @@ const CASES = [
 		code: `export { createBridge } from ${JSON.stringify(BRIDGE)};`,
 		has: ['bridge'],
 		budget: 5900
+	},
+	{
+		name: 'createBridge + forwardErrors',
+		code: `export { createBridge, forwardErrors } from ${JSON.stringify(BRIDGE)};`,
+		has: ['bridge', 'forward'],
+		budget: 6450
 	},
 	{
 		name: 'createTestBridge',

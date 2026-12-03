@@ -102,7 +102,7 @@ def compiles_as_lua_5_5_and_only_declares_SvelteFX():
     env = FiveM()
     assert env.lua.eval("_VERSION") == "Lua 5.5"
     assert env.sfx.protocol == 1 and env.sfx.resource == "demo"
-    assert set(env.callbacks) == {"sfx:ready", "sfx:close"}
+    assert set(env.callbacks) == {"sfx:ready", "sfx:close", "sfx:error"}
     assert "onResourceStop" in env.events
     # Any other global assignment in the file would have been rejected at compile time:
     try:
@@ -267,6 +267,48 @@ def storage_keeps_values_in_the_resource_kvp():
     assert bad[0]["ok"] is False and "storage key" in bad[0]["error"]
     big = env.nui_call("sfx:kvp:set", env.lua.table_from({"key": "a", "value": "x" * 70000}))
     assert big[0]["ok"] is False and "larger than 65536" in big[0]["error"]
+
+
+@test
+def page_errors_are_printed_and_handled():
+    env = FiveM()
+    received = []
+    wrap = env.lua.eval("function(fn) return function(error) fn(error) end end")
+    env.sfx.onPageError(wrap(lambda error: received.append(to_py(error))))
+    replies = env.nui_call(
+        "sfx:error",
+        env.lua.table_from(
+            {
+                "kind": "component",
+                "name": "Bank",
+                "message": "TypeError: balance is undefined",
+                "stack": "at Bank (bank.js:1:2)",
+                "dropped": 3,
+            }
+        ),
+    )
+    assert replies[0]["ok"] is True
+    assert env.prints[0] == "^1[sveltefx] page error (component) in Bank: TypeError: balance is undefined^7"
+    assert env.prints[1] == "^1at Bank (bank.js:1:2)^7"
+    assert "3 earlier page errors" in env.prints[2]
+    assert received == [
+        {
+            "kind": "component",
+            "name": "Bank",
+            "message": "TypeError: balance is undefined",
+            "stack": "at Bank (bank.js:1:2)",
+            "dropped": 3,
+        }
+    ]
+
+    # anything else is answered and ignored; a failing handler does not stop the others
+    env.prints.clear()
+    assert env.nui_call("sfx:error", env.lua.table_from({"kind": "page"}))[0]["ok"] is True
+    assert env.prints == [] and len(received) == 1
+    env.sfx.onPageError(env.lua.eval("function() error('boom') end"))
+    env.nui_call("sfx:error", env.lua.table_from({"kind": "page", "name": "", "message": "x"}))
+    assert env.prints[0] == "^1[sveltefx] page error (page): x^7"
+    assert "onPageError handler failed" in env.prints[1] and len(received) == 2
 
 
 @test

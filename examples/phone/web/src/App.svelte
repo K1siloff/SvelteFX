@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorBoundary from '@sveltefx/kit/ErrorBoundary.svelte';
 	import Notifications from '@sveltefx/kit/Notifications.svelte';
 	import RouterView from '@sveltefx/kit/RouterView.svelte';
 	import { onMount } from 'svelte';
@@ -53,11 +54,14 @@
 		</header>
 
 		<main class="screen">
-			<!-- Lists, the bank and settings stay mounted when left: scroll and inputs are kept. -->
-			<RouterView {router} keep={['/messages', '/bank', '/settings']}>
-				{#snippet loading()}<p class="center">Loading...</p>{/snippet}
-				{#snippet error(failure)}<p class="center error">{String(failure)}</p>{/snippet}
-			</RouterView>
+			<!-- Lists, the bank and settings stay mounted when left: scroll and inputs are kept.
+			     An app that crashes shows Retry inside the phone; the error goes to the F8 console. -->
+			<ErrorBoundary {bridge} name="This app" details={import.meta.env.DEV}>
+				<RouterView {router} keep={['/messages', '/bank', '/settings']}>
+					{#snippet loading()}<p class="center">Loading...</p>{/snippet}
+					{#snippet error(failure)}<p class="center error">{String(failure)}</p>{/snippet}
+				</RouterView>
+			</ErrorBoundary>
 		</main>
 
 		<nav class="bar" aria-label="Phone">

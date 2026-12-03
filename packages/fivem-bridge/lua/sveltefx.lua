@@ -13,6 +13,7 @@ local PROTOCOL <const> = 1
 local READY <const> = "sfx:ready"
 local CLOSE <const> = "sfx:close"
 local VISIBLE <const> = "sfx:visible"
+local PAGE_ERROR <const> = "sfx:error"
 
 local resource <const> = GetCurrentResourceName()
 
@@ -23,6 +24,7 @@ local batch = nil -- messages queued for the next tick
 local batch_index = {} -- event name -> position in `batch` (coalescing)
 local ready_handlers = {}
 local close_handlers = {}
+local page_error_handlers = {}
 local visible = false
 local focus_options = { focus = true, cursor = true, keepInput = false }
 local storage_enabled = false
@@ -257,6 +259,37 @@ RegisterNUICallback(CLOSE, function(_, cb)
     apply_focus()
     reply_ok(cb, nil)
     run_all(close_handlers, "onClose")
+end)
+
+--- Called with each error the page forwards (`bridge.forwardErrors()` on the NUI side), as
+--- `{ kind, name, message, stack?, dropped? }`, after it is printed in the F8 console: send it to
+--- a server log, for example.
+---@param handler fun(error: table)
+function SvelteFX.onPageError(handler)
+    check_handler(handler, "onPageError")
+    page_error_handlers[#page_error_handlers + 1] = handler
+end
+
+-- NUI errors are otherwise only visible in the CEF DevTools (nui_devtools): print them in F8.
+RegisterNUICallback(PAGE_ERROR, function(data, cb)
+    reply_ok(cb, nil)
+    if type(data) ~= "table" or type(data.message) ~= "string" then
+        return
+    end
+    local where = type(data.name) == "string" and data.name ~= "" and (" in " .. data.name) or ""
+    print(("^1[sveltefx] page error (%s)%s: %s^7"):format(tostring(data.kind), where, data.message))
+    if type(data.stack) == "string" and data.stack ~= "" then
+        print(("^1%s^7"):format(data.stack))
+    end
+    if type(data.dropped) == "number" and data.dropped >= 1 then
+        print(("^3[sveltefx] %d earlier page errors were not sent (limit per minute)^7"):format(math.floor(data.dropped)))
+    end
+    for i = 1, #page_error_handlers do
+        local ok, err = pcall(page_error_handlers[i], data)
+        if not ok then
+            print(("^1[sveltefx] onPageError handler failed: %s^7"):format(tostring(err)))
+        end
+    end
 end)
 
 -- Never leave the player stuck with the cursor if the resource stops while the UI has focus.

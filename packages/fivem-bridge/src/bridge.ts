@@ -19,7 +19,8 @@ export const PROTOCOL = 1;
 export const RESERVED = {
 	ready: 'sfx:ready',
 	close: 'sfx:close',
-	visible: 'sfx:visible'
+	visible: 'sfx:visible',
+	error: 'sfx:error'
 } as const;
 
 /**
@@ -65,8 +66,10 @@ export interface ErrorContext {
 	/**
 	 * `'lifecycle'`: a likely mistake, reported once per name: too many handlers for one message
 	 * (see `maxListeners`), or a handler added after `dispose()`.
+	 * `'page'`: an uncaught error or unhandled rejection, forwarded by `forwardErrors(bridge)`.
+	 * `'component'`: reported by the page with `reportError()` (e.g. `ErrorBoundary` of the kit).
 	 */
-	kind: 'event-handler' | 'validation' | 'call' | 'ready' | 'lifecycle';
+	kind: 'event-handler' | 'validation' | 'call' | 'ready' | 'lifecycle' | 'page' | 'component';
 	name: string;
 }
 
@@ -284,6 +287,19 @@ export interface Bridge<C extends BridgeContract = BridgeContract> {
 	 */
 	flush(): void;
 
+	/**
+	 * Reports an error the way the bridge reports its own: to `onError` and the `onReport`
+	 * listeners. For errors the page catches itself (`ErrorBoundary` of the kit). The context
+	 * defaults to `{ kind: 'component', name: '' }`.
+	 */
+	reportError(error: unknown, context?: Partial<ErrorContext>): void;
+
+	/**
+	 * Calls `listener` with every error the bridge reports, after `onError`: what `forwardErrors`
+	 * uses to send them to Lua. Returns a function that removes it.
+	 */
+	onReport(listener: (error: unknown, context: ErrorContext) => void): () => void;
+
 	/** Removes listeners, aborts pending calls and stops every store. */
 	dispose(): void;
 }
@@ -339,11 +355,20 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 	const scheduler = create_frame_scheduler();
 	let disposed = false;
 
+	const report_listeners = new Set<(error: unknown, context: ErrorContext) => void>();
+
 	function report(error: unknown, context: ErrorContext) {
 		try {
 			on_error(error, context);
 		} catch {
 			// an error reporter must never break message delivery
+		}
+		for (const listener of Array.from(report_listeners)) {
+			try {
+				listener(error, context);
+			} catch {
+				// same
+			}
 		}
 	}
 
@@ -908,9 +933,21 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 			scheduler.flush();
 		},
 
+		reportError(error, context = {}) {
+			report(error, { kind: context.kind ?? 'component', name: context.name ?? '' });
+		},
+
+		onReport(listener) {
+			report_listeners.add(listener);
+			return () => {
+				report_listeners.delete(listener);
+			};
+		},
+
 		dispose() {
 			if (disposed) return;
 			disposed = true;
+			report_listeners.clear();
 			target?.removeEventListener('message', listener);
 			for (const dispose of Array.from(disposers)) dispose();
 			for (const abort of Array.from(pending)) abort(new NuiAbortError('*', 'bridge disposed'));
