@@ -9,9 +9,9 @@
 
 ## Intentional differences from upstream
 
-| Area | Difference                                                             | Reason | Since |
-| ---- | ---------------------------------------------------------------------- | ------ | ----- |
-| —    | None yet. The compiler and runtime are identical to the upstream base. |        |       |
+| Area                              | Difference                                                                                                                                                                                                                                                                                                               | Reason                                                                                         | Since |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ----- |
+| Runtime (development builds only) | `push()` (component creation), `update_effect()` and batch processing call a DevTools hook (`internal/client/dev/sveltefx-devtools.js`) when `globalThis.__SVELTEFX_DEVTOOLS__` is set. Every call site is behind `DEV`: production builds are byte-for-byte unaffected, and nothing changes when no tool sets the hook. | Component tree and update profiler in `@sveltefx/kit` DevTools, which upstream has no API for. | 0.1   |
 
 ## SvelteFX packages
 

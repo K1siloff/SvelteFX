@@ -8,6 +8,7 @@ import { FILENAME } from '../../constants.js';
 import { BRANCH_EFFECT, COMPONENT_SYMBOL } from './constants.js';
 import { define_property } from '../shared/utils.js';
 import { create_context, get_or_init_context_map } from '../shared/context.js';
+import { devtools_component } from './dev/sveltefx-devtools.js';
 
 /** @type {ComponentContext | null} */
 export let component_context = null;
@@ -186,6 +187,8 @@ export function push(props, runes = false, fn) {
 		// component function
 		component_context.function = fn;
 		dev_current_component_function = fn;
+		// SvelteFX: component tree for DevTools
+		devtools_component(component_context, fn);
 	}
 }
 

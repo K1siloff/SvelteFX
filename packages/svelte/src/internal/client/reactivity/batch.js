@@ -45,6 +45,7 @@ import {
 import * as e from '../errors.js';
 import { flush_tasks, queue_micro_task } from '../dom/task.js';
 import { DEV } from 'esm-env';
+import { devtools_effect_start, devtools_flush_end } from '../dev/sveltefx-devtools.js';
 import { invoke_error_boundary } from '../error-handling.js';
 import {
 	eager_effects,
@@ -566,10 +567,14 @@ export class Batch {
 		// grow with each hand-over — deep stacks make DEV stack capture (see `get_stack`) quadratic
 		/** @type {Batch | null} */
 		var batch = this;
+		// SvelteFX: flush times for the DevTools profiler
+		var devtools_start = DEV ? devtools_effect_start() : -1;
 
 		while (batch !== null) {
 			batch = batch.#process_step();
 		}
+
+		if (DEV) devtools_flush_end(devtools_start);
 	}
 
 	/**

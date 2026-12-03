@@ -1,5 +1,6 @@
 /** @import { BatchRecord, BatchValue, Derived, DerivedRecord, Effect, Reaction, Source, Value } from '#client' */
 import { DEV } from 'esm-env';
+import { devtools_effect_end, devtools_effect_start } from './dev/sveltefx-devtools.js';
 import { get_descriptors, get_prototype_of, includes, index_of } from '../shared/utils.js';
 import {
 	destroy_block_effect_children,
@@ -1319,6 +1320,9 @@ export function update_effect(effect) {
 
 	var previous_renderer = custom_renderers_flag ? push_renderer(effect.r) : null;
 
+	// SvelteFX: per-component update times for the DevTools profiler
+	var devtools_start = DEV ? devtools_effect_start() : -1;
+
 	if (DEV) {
 		var previous_component_fn = dev_current_component_function;
 		set_dev_current_component_function(effect.component_function);
@@ -1360,6 +1364,7 @@ export function update_effect(effect) {
 		if (DEV) {
 			set_dev_current_component_function(previous_component_fn);
 			set_dev_stack(previous_stack);
+			devtools_effect_end(effect, devtools_start);
 		}
 	}
 }
