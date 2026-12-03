@@ -18,6 +18,7 @@
     "check": "cd packages/svelte && pnpm build && cd ../../ && pnpm -r check",
     "lint": "eslint && rsvelte format --check",
     "format": "rsvelte format",
+    "ship": "bash scripts/ship.sh",
     "test": "vitest run",
     "test:lua": "python packages/fivem-bridge/test/lua/test_sveltefx.py",
     "build:examples": "pnpm --filter \"sveltefx-example-*\" build",
