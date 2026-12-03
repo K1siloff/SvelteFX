@@ -14,13 +14,15 @@ The goal is to preserve what makes Svelte powerful—compiled components, fine-g
 
 ## What works today
 
-| Package                                           | What it gives you                                                                                                                                                                                                                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/svelte`](packages/svelte)              | The Svelte 5 compiler and runtime, forked at the upstream commit recorded in [`UPSTREAM`](UPSTREAM). Identical to upstream for now, and verified by the complete upstream test suite.                                                                                     |
-| [`@sveltefx/fivem-bridge`](packages/fivem-bridge) | Typed Lua ⇄ NUI communication: events, callbacks with timeouts and cancellation, runtime validation, per-frame stores, `sync` for states Lua resends whole, visibility and focus, page-ready handshake, browser mocks, inspector. Its Lua 5.5 half is `lua/sveltefx.lua`. |
-| [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                     |
-| [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                           |
-| [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                |
+| Package                                           | What it gives you                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/svelte`](packages/svelte)              | The Svelte 5 compiler and runtime, forked at the upstream commit recorded in [`UPSTREAM`](UPSTREAM). Identical to upstream for now, and verified by the complete upstream test suite.                                                                                                                    |
+| [`@sveltefx/fivem-bridge`](packages/fivem-bridge) | Typed Lua ⇄ NUI communication: events, callbacks with timeouts and cancellation, runtime validation, per-frame stores, `sync` for states Lua resends whole, visibility and focus, page-ready handshake, browser mocks, inspector. Its Lua 5.5 half is `lua/sveltefx.lua`.                                |
+| [`@sveltefx/kit`](packages/kit)                   | NUI toolkit on top of the bridge: async data from Lua callbacks (cancellation, cache, stale-answer protection), state with selectors, undo/redo and persistence in the resource KVP, virtual list/grid, keyboard menu, dialog, notifications, forms with Standard Schema, and an in-page DevTools panel. |
+| [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                                                    |
+| [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                                                          |
+| [`examples/kit`](examples/kit)                    | A complete resource using the kit: 2000-slot inventory, shop menu, purchase dialog, notifications from Lua, settings in the KVP, DevTools.                                                                                                                                                               |
+| [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                                               |
 
 ```lua
 -- client.lua (Lua 5.5)
@@ -41,7 +43,7 @@ SvelteFX.queue("hud:speed", speed) -- batched: one message per tick
 <p>{$speed} km/h</p>
 ```
 
-Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md). Development setup: [`docs/development.md`](docs/development.md).
+Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md).
 
 ## Measured performance
 
@@ -736,17 +738,17 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** provide a consistent state architecture built around SvelteFX reactivity.
 
-- [ ] Define store and state APIs.
-- [ ] Implement typed global stores.
-- [ ] Implement derived selectors.
-- [ ] Implement selective subscriptions.
+- [x] Define store and state APIs.
+- [x] Implement typed global stores.
+- [x] Implement derived selectors.
+- [x] Implement selective subscriptions.
 - [ ] Define state ownership and disposal rules.
-- [ ] Add middleware or instrumentation hooks.
-- [ ] Add persistence adapters.
-- [ ] Add state snapshots.
-- [ ] Add state history.
+- [x] Add middleware or instrumentation hooks.
+- [x] Add persistence adapters.
+- [x] Add state snapshots.
+- [x] Add state history.
 - [ ] Investigate time-travel debugging.
-- [ ] Add unit and integration tests.
+- [x] Add unit and integration tests.
 - [ ] Document state patterns and performance considerations.
 
 **Exit criteria:** applications can manage local and shared state with predictable subscriptions and lifecycle behavior.
@@ -755,17 +757,17 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** make asynchronous interfaces and failures predictable.
 
-- [ ] Define async resource primitives.
-- [ ] Add loading, success, and error states.
-- [ ] Add cancellation support.
-- [ ] Protect against stale responses and race conditions.
-- [ ] Add optional resource caching.
-- [ ] Add data preloading utilities.
-- [ ] Define error propagation rules.
-- [ ] Implement fallback and recovery patterns.
+- [x] Define async resource primitives.
+- [x] Add loading, success, and error states.
+- [x] Add cancellation support.
+- [x] Protect against stale responses and race conditions.
+- [x] Add optional resource caching.
+- [x] Add data preloading utilities.
+- [x] Define error propagation rules.
+- [x] Implement fallback and recovery patterns.
 - [ ] Investigate component-level error boundaries or equivalent mechanisms.
-- [ ] Add async and error regression tests.
-- [ ] Document recommended patterns.
+- [x] Add async and error regression tests.
+- [x] Document recommended patterns.
 
 **Exit criteria:** asynchronous work and recoverable UI errors can be handled consistently without introducing hidden runtime behavior.
 
@@ -776,14 +778,14 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Define the DevTools protocol.
 - [ ] Expose development-only component metadata.
 - [ ] Build component hierarchy inspection.
-- [ ] Build state inspection.
+- [x] Build state inspection.
 - [ ] Build reactive dependency inspection.
-- [ ] Build event inspection.
+- [x] Build event inspection.
 - [ ] Add state snapshots and history visualization.
 - [ ] Build component update profiling.
 - [ ] Add performance timelines.
 - [ ] Add diagnostics for common lifecycle problems.
-- [ ] Ensure production builds exclude unnecessary instrumentation.
+- [x] Ensure production builds exclude unnecessary instrumentation.
 - [ ] Document browser and FiveM debugging workflows.
 
 **Exit criteria:** developers can inspect component state, reactive updates, events, and performance during development.
@@ -817,12 +819,12 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 - [ ] Implement optional routing.
 - [ ] Implement typed route definitions.
-- [ ] Implement form state management.
-- [ ] Implement validation adapters.
-- [ ] Add accessibility-focused UI primitives.
-- [ ] Add dialog and modal primitives.
-- [ ] Add notification and menu primitives.
-- [ ] Add virtualized list utilities.
+- [x] Implement form state management.
+- [x] Implement validation adapters.
+- [x] Add accessibility-focused UI primitives.
+- [x] Add dialog and modal primitives.
+- [x] Add notification and menu primitives.
+- [x] Add virtualized list utilities.
 - [ ] Add animation and transition utilities.
 - [ ] Add testing helpers.
 - [ ] Add starter templates.
@@ -938,8 +940,8 @@ Changes to the compiler and runtime require particular care because they can aff
 
 **Current status: foundations and FiveM integration delivered; core and ecosystem work in progress.**
 
-- Done: phase 0 (upstream baseline), phase 1 (repository foundations), most of phase 8 (FiveM bridge, Lua 5.5 helper, Vite plugin, example resource), the first benchmarks of phase 10.
-- Not done yet: testing in a running FiveM client, changes to the forked compiler and runtime (phases 3–4), and the state, async, router, forms, DevTools and UI packages (phases 5–9).
+- Done: phase 0 (upstream baseline), phase 1 (repository foundations), most of phase 8 (FiveM bridge, Lua 5.5 helper, Vite plugin, example resources), most of phases 5 and 6 (state and async data in `@sveltefx/kit`), forms and UI primitives of phase 9, an in-page DevTools panel (part of phase 7), the first benchmarks of phase 10.
+- Not done yet: testing in a running FiveM client, changes to the forked compiler and runtime (phases 3–4), the router, component-level DevTools (hierarchy, dependencies, profiling) and the release work (phase 11).
 - The compiler and runtime are still identical to upstream Svelte at the commit in [`UPSTREAM`](UPSTREAM).
 
 Roadmap checkboxes are checked only for work that is implemented, tested and documented.
