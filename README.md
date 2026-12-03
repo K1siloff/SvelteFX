@@ -74,21 +74,21 @@ Main-thread time while each scenario runs, in ms (median of 7 runs in headless C
 
 | Scenario                                                     | SvelteFX  | Svelte 5.60.0 | React 19.3.1 |
 | ------------------------------------------------------------ | --------- | ------------- | ------------ |
-| HUD, 8 fields, 1 message each per frame                      | **79.3**  | 85.7          | 106.3        |
-| HUD, 4 messages per field per frame                          | **119.6** | 164.7         | 212.3        |
-| HUD, full stack (each app gets what its Lua side sends)      | **69.1**  | 86.0          | 105.6        |
-| Inventory, 4 slot patches per frame                          | 227.5     | **225.0**     | 262.4        |
-| Inventory patches, full stack (each app gets what Lua sends) | **225.3** | 229.9         | 262.7        |
-| Inventory of 500 slots resent whole every frame              | **62.4**  | 122.1         | 64.0         |
-| 100-row panel opened/closed every frame                      | **180.5** | 183.4         | 182.2        |
-| JS bundle of the benchmark app, gzip (kB)                    | 19.5      | **15.0**      | 68.1         |
-| Mounted after navigation (ms)                                | 11.4      | **10.9**      | 23.7         |
+| HUD, 8 fields, 1 message each per frame                      | **76.3**  | 84.4          | 106.0        |
+| HUD, 4 messages per field per frame                          | **116.8** | 156.7         | 208.7        |
+| HUD, full stack (each app gets what its Lua side sends)      | **67.4**  | 86.1          | 110.4        |
+| Inventory, 4 slot patches per frame                          | **227.1** | 228.9         | 268.3        |
+| Inventory patches, full stack (each app gets what Lua sends) | **225.9** | 228.6         | 268.4        |
+| Inventory of 500 slots resent whole every frame              | **61.4**  | 124.1         | 65.4         |
+| 100-row panel opened/closed every frame                      | **168.8** | 176.7         | 181.1        |
+| JS bundle of the benchmark app, gzip (kB)                    | 19.2      | **15.0**      | 68.1         |
+| Mounted after navigation (ms)                                | 11.9      | **11.3**      | 24.1         |
 
-Where SvelteFX is clearly ahead, the gain comes from the bridge: stores render at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte).
+SvelteFX has the best median in every scenario. Where it is clearly ahead, the gain comes from the bridge: updates applied at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte). The SvelteFX app writes HUD values straight into `$state` with `bridge.on(..., { coalesce: 'frame' })`, like the Svelte app does, without stores.
 
-Within run-to-run variation (ranges overlap, treat as ties): `inventory-patch`, `inventory-stack` (SvelteFX's slowest run is still faster than Svelte's median, script 20.5 vs 21.3 ms), `open-close`, and `inventory-replace` against React with memoised rows.
+Within run-to-run variation (ranges overlap, treat as ties): `inventory-patch` and `inventory-stack` against Svelte, `open-close`, and `inventory-replace` against React with memoised rows.
 
-Not ahead of Svelte: bundle size and mount time. The forked runtime itself is lighter than npm Svelte's (14.7 vs 15.0 kB gzip in this app); the difference is the bridge (4.4 kB gzip), which a bare `message` listener does not have. Mount time is measured from navigation, so it includes loading those extra bytes.
+Not ahead of Svelte: bundle size and mount time (mount ranges overlap: 11.3–13.2 vs 9.9–13.5 ms). The extra 4.2 kB gzip is the bridge (validation, typed calls, timeouts, mocks, `sync`, inspector), which a bare `message` listener does not have; the forked runtime itself is the size of npm Svelte's. Each app is built with the same Vite settings.
 
 Environment: AMD Ryzen 7 9800X3D 8-Core Processor, Windows_NT 10.0.26300 (x64), Chromium 151.0.7922.34 (headless, Playwright), Node v26.11.1. Full tables, min–max ranges, script and layout times: [`benchmarks/nui/results/latest.md`](benchmarks/nui/results/latest.md); raw data: [`latest.json`](benchmarks/nui/results/latest.json); method: [`benchmarks/nui/run.mjs`](benchmarks/nui/run.mjs). Run it yourself with `pnpm bench:nui`.
 
