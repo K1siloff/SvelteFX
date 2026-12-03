@@ -339,8 +339,8 @@
 				</table>
 				{#if profile_rows.length === 0}
 					<p class="empty">
-						Press Record, use the page, then read which components update most and which values
-						made them update.
+						Press Record, use the page, then read which components update most and which values made
+						them update.
 					</p>
 				{/if}
 			{:else if tab === 'states'}
