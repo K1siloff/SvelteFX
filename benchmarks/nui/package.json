@@ -5,7 +5,8 @@
   "description": "SvelteFX vs official Svelte vs React on FiveM NUI workloads",
   "scripts": {
     "bench": "node run.mjs",
-    "overhead": "node overhead.mjs"
+    "overhead": "node overhead.mjs",
+    "soak": "node soak.mjs"
   },
   "devDependencies": {
     "playwright": "^1.62.0",

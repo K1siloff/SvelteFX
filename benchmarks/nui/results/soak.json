@@ -1,0 +1,176 @@
+{
+	"cycles": 500,
+	"warmup": 50,
+	"steps": [
+		"/messages",
+		"/messages/alex",
+		"/messages",
+		"/bank",
+		"/settings",
+		"/",
+		"/messages/sam",
+		"/"
+	],
+	"first_cycle": [
+		[
+			"/messages",
+			[
+				"Messages"
+			]
+		],
+		[
+			"/messages/alex",
+			[
+				"Alex"
+			]
+		],
+		[
+			"/messages",
+			[
+				"Messages"
+			]
+		],
+		[
+			"/bank",
+			[
+				"Bank"
+			]
+		],
+		[
+			"/settings",
+			[
+				"Settings"
+			]
+		],
+		[
+			"/",
+			[]
+		],
+		[
+			"/messages/sam",
+			[
+				"Sam"
+			]
+		],
+		[
+			"/",
+			[]
+		]
+	],
+	"samples": [
+		{
+			"cycle": 50,
+			"heap": 3.184619903564453,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true,
+			"snapshot": {
+				"engine": {
+					"count": 36248,
+					"size": 2031847
+				},
+				"page": {
+					"count": 40113,
+					"size": 2309704
+				}
+			}
+		},
+		{
+			"cycle": 100,
+			"heap": 3.2889747619628906,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 150,
+			"heap": 3.337371826171875,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 200,
+			"heap": 3.343524932861328,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 250,
+			"heap": 3.3614883422851562,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 300,
+			"heap": 3.473926544189453,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 350,
+			"heap": 3.45672607421875,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 400,
+			"heap": 3.464733123779297,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 450,
+			"heap": 3.4995880126953125,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 500,
+			"heap": 3.4998092651367188,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true
+		},
+		{
+			"cycle": 550,
+			"heap": 3.513469696044922,
+			"nodes": 573,
+			"listeners": 58,
+			"home": true,
+			"snapshot": {
+				"engine": {
+					"count": 37654,
+					"size": 2376563
+				},
+				"page": {
+					"count": 40128,
+					"size": 2307812
+				}
+			}
+		}
+	],
+	"objects": {
+		"engine": {
+			"count": 1406,
+			"size": 344716
+		},
+		"page": {
+			"count": 15,
+			"size": -1892
+		}
+	},
+	"growth": {
+		"heap": 0.32884979248046875,
+		"nodes": 0,
+		"listeners": 0
+	},
+	"errors": [],
+	"chromium": "151.0.7922.34"
+}
