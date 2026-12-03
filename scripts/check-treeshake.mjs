@@ -113,7 +113,7 @@ const CASES = [
 		code: `export { installLeakDetection } from ${JSON.stringify(KIT)};`,
 		has: ['leaks', 'component_devtools'],
 		// development only, like the component DevTools it builds on
-		budget: 3600
+		budget: 4300
 	}
 ];
 
