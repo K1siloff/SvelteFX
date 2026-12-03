@@ -19,6 +19,7 @@ What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge
 | Debugging inside the game           | `Devtools`: Lua messages, callbacks with timings, states, undo (F2)                                      | browser DevTools only                                                            |
 | Which component updates, how long   | `Devtools` Components and Profiler tabs (development builds)                                             | React DevTools extension; none for Svelte 5                                      |
 | Blur and liquid glass over the game | `glass` / `<Glass>`: WebGL, reads the game image                                                         | none: CSS `backdrop-filter` cannot see the game                                  |
+| Springs, hover / press, drag, FLIP  | `animate`, `animated`, `draggable`, `layout` with shared `id`: what Framer Motion does, for Svelte       | none (Framer Motion is React only, separate)                                     |
 | What a closed menu left running     | `installLeakDetection`: listeners, timers, frames, bridge subscriptions, with the line that created them | React `<StrictMode>` runs effects twice, without naming the leak; none in Svelte |
 
 Third-party libraries cover some of these for the web; none of them knows the Lua side (callbacks, KVP, NUI focus). Everything works in a browser too (bridge mocks), and nothing is in the bundle unless imported.
@@ -273,6 +274,37 @@ Transitions that change only `opacity` and `transform`, which Chromium (and Five
 ```
 
 With `out:`, a leaving element gets `inert` and `pointer-events: none` at once: a dialog that fades out does not take the next click or the focus. `Dialog` and `Notifications` use these transitions. `$motion` is the current mode as a store (`full`, `reduced` or `none`), and `motionDuration(ms)` gives `0` when animations are off, for `Tween` or your own code.
+
+## Animation: `animate`, `animated`, `draggable`, `layout`
+
+What Framer Motion gives React, as Svelte actions, in 3 to 6 KB gzip each (`motion` + `AnimatePresence` cover the rest: Svelte's `in:` / `out:` transitions already wait for an element to leave). All of it follows `motionPreference`: with reduced motion, movements jump and only opacity and colors animate; with animations off, everything jumps.
+
+```svelte
+<script lang="ts">
+  import { animated, draggable, layout, springEasing } from '@sveltefx/kit';
+  import { fly } from 'svelte/transition';
+</script>
+
+<button use:animated={{ hover: { scale: 1.05 }, press: { scale: 0.95 } }}>Buy</button>
+
+<div use:animated={{ initial: { opacity: 0, y: 20 }, inView: { opacity: 1, y: 0 } }}>...</div>
+
+<div use:draggable={{ axis: 'x', bounds: 'parent', snap: { x: [0, 120, 240] } }}>slider</div>
+
+{#each slots as slot (slot.id)}
+  <div use:layout>{slot.name}</div>
+{/each}
+
+{#if active === tab}<span class="underline" use:layout={{ id: 'underline' }}></span>{/if}
+
+<div in:fly={{ y: 40, ...springEasing({ duration: 400, bounce: 0.4 }) }}>...</div>
+```
+
+- **Springs that are exact and interruptible.** `animate(element, { x, y, scale, rotate, opacity, width, backgroundColor... }, transition)` solves the spring equation (stiffness / damping / mass, or `duration` + `bounce` as in Motion) instead of stepping it, so it is the same at 30 or 144 fps. A value still moving continues from where it is at the speed it has: retargeting mid-flight never jerks. Tweens take an easing or a cubic Bézier. One `requestAnimationFrame` loop for the whole page writes `transform` and `opacity` only (checked in Chromium: 200 springs at once, 16.6 ms frames, none dropped). FiveM's Chromium 103 has neither CSS `linear()` nor separate `translate` / `scale` properties, so springs cannot be handed to CSS and the transforms are composed here.
+- **`animated`**: `animate`, `hover`, `press` (pointer, or Enter / Space), `focus` (keyboard focus) and `inView` layered in that order, as `whileHover` / `whileTap` / `whileFocus` / `whileInView`; a value no layer sets any more goes back to where it started.
+- **`draggable`**: mouse, touch and pen through `x` / `y`; `axis` (`'lock'` follows the first direction), `bounds` (`'parent'`, an element or limits) with `elastic` resistance past them, throws that glide (`power`, `timeConstant`) and spring back inside the bounds, `snap` points or a snapping function, `onStart` / `onMove` / `onEnd` with velocities. A drag does not end in a click.
+- **`layout`**: the element glides to its new place when the page around it changes (an item removed above it, a grid that reflows), measured after the change and before paint, so it never flashes at the new place first (checked in Chromium). `mode: 'size'` (default) also scales from the old size and corrects the border radius; `'position'` keeps text from stretching. Nested `layout` elements move with their parent instead of twice. With `id`, an element that mounts takes over from the one with the same `id` that left or is leaving: tab underlines, a card that opens into a page.
+- **`inView`** (`onEnter` / `onLeave`, `amount`, `margin`, `once`), `stagger(gap, { from })` for delays, `springEasing()` to give Svelte transitions a spring, `springGenerator()` / `inertiaGenerator()` for your own loops.
 
 ## Glass: `glass`, `<Glass>`
 

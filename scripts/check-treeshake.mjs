@@ -33,6 +33,9 @@ const MARKERS = {
 	notifications: 'function createNotifications',
 	virtual: 'function virtualRange',
 	virtualizer: 'function createVirtualizer',
+	animate: 'function springGenerator',
+	gestures: 'function draggable',
+	layout: 'function layout(',
 	storage: 'function kvpStorage',
 	focus: 'function focusTrap',
 	motion: 'function currentMotion',
@@ -102,6 +105,24 @@ const CASES = [
 		code: `export { createVirtualizer } from ${JSON.stringify(KIT)};`,
 		has: ['virtualizer'],
 		budget: 1100
+	},
+	{
+		name: 'kit: animate',
+		code: `export { animate } from ${JSON.stringify(KIT)};`,
+		has: ['animate', 'motion'],
+		budget: 3100
+	},
+	{
+		name: 'kit: animated, draggable',
+		code: `export { animated, draggable } from ${JSON.stringify(KIT)};`,
+		has: ['animate', 'gestures', 'motion'],
+		budget: 5900
+	},
+	{
+		name: 'kit: layout',
+		code: `export { layout } from ${JSON.stringify(KIT)};`,
+		has: ['animate', 'layout', 'motion'],
+		budget: 4500
 	},
 	{
 		name: 'kit: transitions',

@@ -72,6 +72,33 @@ export {
 	type SlideFxParams
 } from './motion.js';
 export {
+	animate,
+	inertiaGenerator,
+	springDuration,
+	springEasing,
+	springGenerator,
+	stagger,
+	stopAnimations,
+	valueOf,
+	velocityOf,
+	type AnimatableValues,
+	type AnimationControls,
+	type InertiaOptions,
+	type SpringOptions,
+	type Transition,
+	type TweenOptions
+} from './animate.js';
+export {
+	animated,
+	draggable,
+	inView,
+	type AnimatedOptions,
+	type DragInfo,
+	type DraggableOptions,
+	type InViewOptions
+} from './gestures.js';
+export { layout, updateLayout, type LayoutOptions } from './layout.js';
+export {
 	createRouter,
 	link,
 	type NavigateOptions,
