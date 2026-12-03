@@ -128,7 +128,9 @@ function SvelteFX.register(name, handler)
 end
 
 --- Registers a NUI callback that answers later: `handler(data, resolve, reject)`.
---- Only the first resolve/reject counts.
+--- Only the first resolve/reject counts. The handler may answer first and keep working (as with
+--- `cb` in RegisterNUICallback): an error raised after it answered is printed in F8, since the
+--- page already has its answer.
 ---@param name string
 ---@param handler fun(data: any, resolve: fun(value: any), reject: fun(err: any))
 function SvelteFX.registerAsync(name, handler)
@@ -147,7 +149,12 @@ function SvelteFX.registerAsync(name, handler)
             reply_error(cb, err)
         end
         local ok, err = pcall(handler, data, resolve, reject)
-        if not ok then reject(err) end
+        if ok then return end
+        if done then
+            print(("^1[sveltefx] NUI callback %s failed after answering: %s^7"):format(name, tostring(err)))
+        else
+            reject(err)
+        end
     end)
 end
 

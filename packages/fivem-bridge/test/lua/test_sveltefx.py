@@ -223,6 +223,10 @@ def register_async_answers_once():
     assert replies == [{"__sfx": 1, "ok": True, "data": 42}]
     env.sfx.registerAsync("fails", env.fn("function() error('db down', 0) end"))
     assert env.nui_call("fails") == [{"__sfx": 1, "ok": False, "error": "db down"}]
+    # answered first, then failed: the page keeps its answer, the error is printed in F8
+    env.sfx.registerAsync("late", env.fn("function(data, resolve) resolve(1); error('lost item', 0) end"))
+    assert env.nui_call("late") == [{"__sfx": 1, "ok": True, "data": 1}]
+    assert any("late failed after answering: lost item" in line for line in env.prints)
 
 
 @test
