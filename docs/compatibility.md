@@ -1,0 +1,24 @@
+# Compatibility policy
+
+## Svelte compatibility
+
+- Standard Svelte 5 components, runes and modules must compile and behave as they do with upstream Svelte at the base recorded in [`UPSTREAM`](../UPSTREAM).
+- This is verified, not assumed: the complete upstream test suite (8,660 tests at the current base) runs on every pull request, unchanged.
+- SvelteFX never changes standard Svelte semantics silently. Any intentional difference is listed in the table below with its reason, tests and the version that introduced it.
+- Ecosystem tools (`@sveltejs/vite-plugin-svelte`, `svelte-check`, language tools, SvelteKit) resolve the package by the name `svelte`. The forked package keeps that name for this reason (see [versioning.md](versioning.md)).
+
+## Intentional differences from upstream
+
+| Area | Difference                                                             | Reason | Since |
+| ---- | ---------------------------------------------------------------------- | ------ | ----- |
+| —    | None yet. The compiler and runtime are identical to the upstream base. |        |       |
+
+## SvelteFX packages
+
+- `@sveltefx/*` packages follow semantic versioning. While they are `0.x`, a minor version may contain breaking changes; each one is listed in the package changelog with a migration note.
+- They work with the forked `svelte` package and, unless their documentation says otherwise, with the upstream `svelte` release the fork is based on.
+- The bridge wire format (`PROTOCOL` in `@sveltefx/fivem-bridge`, `SvelteFX.protocol` in `sveltefx.lua`) is versioned separately. A change to the format increments the protocol number; the Lua and TypeScript halves must then be updated together.
+
+## Before the first stable release
+
+This policy becomes binding at `1.0.0`. Until then it describes how the project already works, and it may be refined.

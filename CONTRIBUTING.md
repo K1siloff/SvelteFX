@@ -1,3 +1,18 @@
+# Contributing to SvelteFX
+
+SvelteFX is a fork of Svelte for FiveM NUI. Before contributing:
+
+- set up the environment with [`docs/development.md`](docs/development.md);
+- read how upstream code and SvelteFX code are kept apart in [`docs/upstream.md`](docs/upstream.md);
+- explain the problem being solved, add or update tests, include `pnpm bench:nui` results for performance-sensitive changes, and document public API changes;
+- say whether the change modifies upstream-derived core behaviour (`packages/svelte`) or adds SvelteFX-specific functionality. Core changes need particular care: they affect every application.
+
+Bugs that also happen with the official `svelte` package belong upstream: https://github.com/sveltejs/svelte/issues.
+
+The upstream contribution guide follows; it applies to `packages/svelte`.
+
+---
+
 # Contributing to Svelte
 
 Svelte is a new way to build web applications. It's a compiler that takes your declarative components and converts them into efficient JavaScript that surgically updates the DOM.

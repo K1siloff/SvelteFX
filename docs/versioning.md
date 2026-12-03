@@ -1,0 +1,24 @@
+# Package naming and versioning
+
+## Naming strategy
+
+| Package                                           | Name                                                       | Why                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forked compiler and runtime (`packages/svelte`)   | `svelte` in the workspace, published as `@sveltefx/svelte` | Every Svelte tool looks the package up by the name `svelte` and checks its version. Keeping that name in the workspace, and installing the published package under it, avoids breaking `vite-plugin-svelte`, `svelte-check`, editor tooling and SvelteKit. The npm name `svelte` belongs to the Svelte project. |
+| FiveM bridge (`packages/fivem-bridge`)            | `@sveltefx/fivem-bridge`                                   | SvelteFX-only code.                                                                                                                                                                                                                                                                                             |
+| Vite plugin (`packages/vite-plugin`)              | `@sveltefx/vite`                                           | SvelteFX-only code.                                                                                                                                                                                                                                                                                             |
+| Future packages (state, router, forms, devtools…) | `@sveltefx/<name>`                                         | One scope for everything SvelteFX adds.                                                                                                                                                                                                                                                                         |
+
+Applications use the forked compiler and runtime by aliasing the `svelte` dependency to the SvelteFX build once it is published, for example `"svelte": "npm:@sveltefx/svelte@^5.60.0-fx.1"`. Until then they use the workspace or a git dependency. The alias keeps the `svelte` import name, so application code and tooling do not change.
+
+## Versions
+
+- **Forked core**: `<upstream version>-fx.<n>`, for example `5.60.0-fx.1`. The upstream part says which Svelte release it is based on; `fx.<n>` counts SvelteFX releases on that base. The exact upstream commit is in [`UPSTREAM`](../UPSTREAM).
+- **`@sveltefx/*` packages**: independent semantic versions, starting at `0.1.0`.
+- **Bridge protocol**: an integer (`1` today) shared by the TypeScript and Lua halves; see [compatibility.md](compatibility.md).
+
+## Releases
+
+- Changes that affect a published package carry a [changeset](https://github.com/changesets/changesets) (`pnpm changeset`), which becomes the changelog entry.
+- The release workflow inherited from upstream only runs on `sveltejs/svelte`; SvelteFX releases are cut manually from `main` until a SvelteFX release workflow is added.
+- A release lists: the upstream base commit, the intentional differences from upstream, and the benchmark results of that commit.

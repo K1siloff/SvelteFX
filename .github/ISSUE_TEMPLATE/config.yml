@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Discord Chat
-    url: https://svelte.dev/chat
-    about: Ask questions and discuss with other Svelte users in real time.
+  - name: Bug in Svelte itself
+    url: https://github.com/sveltejs/svelte/issues
+    about: If the bug also happens with the official svelte package, report it upstream; SvelteFX picks up upstream fixes.

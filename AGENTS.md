@@ -1,4 +1,16 @@
-# Svelte Coding Agent Guide
+# SvelteFX Coding Agent Guide
+
+This repository is **SvelteFX**, a fork of the Svelte monorepo specialised for FiveM NUI (GTA V Enhanced, Lua 5.5). Read [`docs/upstream.md`](./docs/upstream.md) and [`docs/architecture/overview.md`](./docs/architecture/overview.md) first.
+
+- `packages/svelte` is upstream-derived. Change it only with a clear, tested and benchmarked reason, in commits scoped `fork(<area>)`, and record behaviour differences in [`docs/compatibility.md`](./docs/compatibility.md).
+- SvelteFX code lives in `packages/fivem-bridge` (TypeScript + `lua/sveltefx.lua`), `packages/vite-plugin`, `examples`, `benchmarks/nui`, `docs` and `scripts`. Its tests are in `packages/*/test` (`pnpm test`, `pnpm test:lua`).
+- Lua files target Lua 5.5: declare written globals with `global Name` and end the header with `global<const> *`.
+- Never push to the `upstream` remote; pull requests target `K1siloff/SvelteFX`.
+- Performance claims must come from `pnpm bench:nui` (results in `benchmarks/nui/results`).
+
+The rest of this guide is upstream's and applies to `packages/svelte`.
+
+## Upstream guide
 
 This guide is for AI coding agents working in the Svelte monorepo.
 

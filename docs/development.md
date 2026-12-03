@@ -1,0 +1,46 @@
+# Development environment
+
+## Requirements
+
+| Tool                    | Version                                               | Used for                                                 |
+| ----------------------- | ----------------------------------------------------- | -------------------------------------------------------- |
+| Node.js                 | 20 or later (tested with 26)                          | build, tests, benchmarks                                 |
+| pnpm                    | 10 (the version in `package.json` → `packageManager`) | workspace                                                |
+| Python                  | 3.10 or later with `lupa` ≥ 2.5 (`pip install lupa`)  | tests of the Lua half of the bridge on a real Lua 5.5 VM |
+| Chromium for Playwright | `pnpm playwright install chromium`                    | browser tests and NUI benchmarks                         |
+
+FiveM itself is not needed to develop or test SvelteFX. Pages built with it run in a regular browser with mocks (see [`@sveltefx/fivem-bridge`](../packages/fivem-bridge/README.md)).
+
+## First setup
+
+```sh
+git clone https://github.com/K1siloff/SvelteFX
+cd SvelteFX
+pnpm install
+pnpm build
+pnpm playwright install chromium
+node scripts/upstream-sync.mjs     # adds the read-only upstream remote
+```
+
+### Windows
+
+- Line endings: generated files are written with LF. With the Windows default `core.autocrlf=true`, a fresh build shows every generated file as modified. Use `git config core.autocrlf false` in this repository, then `git rm --cached -r . && git reset --hard` once to refresh the working tree.
+- Scripts that set environment variables inline (`NODE_ENV=production node …`) need Git Bash, not PowerShell or `cmd`.
+
+## Commands
+
+| Command                          | What it does                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm build`                     | builds `svelte` and every `@sveltefx/*` package                                |
+| `pnpm test`                      | the upstream suites plus the SvelteFX project (`packages/*/test`)              |
+| `pnpm test:lua`                  | runs `sveltefx.lua` on a Lua 5.5 VM with mocked FiveM natives                  |
+| `pnpm -r check`                  | type checks                                                                    |
+| `pnpm lint`                      | ESLint and formatting                                                          |
+| `pnpm build:examples`            | builds `examples/minimal` into a ready-to-start FiveM resource                 |
+| `pnpm bench:nui`                 | SvelteFX vs Svelte vs React on NUI workloads; writes `benchmarks/nui/results/` |
+| `pnpm bench`                     | upstream runtime micro-benchmarks                                              |
+| `node scripts/upstream-sync.mjs` | upstream status and merge (see [upstream.md](upstream.md))                     |
+
+## Where things are
+
+See [architecture/overview.md](architecture/overview.md).

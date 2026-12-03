@@ -1,0 +1,7 @@
+# Upstream Svelte commit SvelteFX is based on. Updated by scripts/upstream-sync.mjs.
+# package-version is packages/svelte/package.json at that commit: unreleased upstream
+# fixes merged after that release are included.
+repository: https://github.com/sveltejs/svelte
+branch: main
+commit: 9b9446f846dbf345c1a38b91b1cc9eb3dbd2a9f2
+package-version: 5.60.0

@@ -40,7 +40,13 @@ export default [
 		languageOptions: {
 			parserOptions: {
 				projectService: {
-					allowDefaultProject: ['vitest-reporter.js']
+					allowDefaultProject: [
+						'vitest-reporter.js',
+						'scripts/*.mjs',
+						'examples/*/web/*.js',
+						'examples/*/web/*.ts',
+						'examples/*/web/scripts/*.mjs'
+					]
 				},
 				tsconfigRootDir: import.meta.dirname
 			}
@@ -102,8 +108,30 @@ export default [
 		}
 	},
 	{
+		// command-line scripts report through the console and exit codes
+		files: ['scripts/**/*', 'examples/*/web/scripts/**/*'],
+		rules: {
+			'no-console': 'off',
+			'n/prefer-global/process': 'off'
+		}
+	},
+	{
+		// SvelteFX package tests: mocks return promises without awaiting anything
+		files: ['packages/*/test/**/*'],
+		rules: {
+			'@typescript-eslint/require-await': 'off'
+		}
+	},
+	{
 		ignores: [
 			'**/*.d.ts',
+			// SvelteFX build outputs and generated files
+			'**/dist/**',
+			'**/dist-debug/**',
+			'packages/*/test/.generated/**',
+			'examples/*/lua/**',
+			// benchmark apps are measured as they are, like upstream's benchmarking/
+			'benchmarks/**',
 			'**/tests',
 			'packages/svelte/scripts/process-messages/templates/*.js',
 			'packages/svelte/scripts/_bundle.js',

@@ -28,3 +28,11 @@ benchmarking/.profiles
 benchmarking/compare/.results
 benchmarking/compare/.profiles
 benchmarking/compare/results.html
+
+# SvelteFX
+packages/*/dist
+packages/fivem-bridge/test/.generated
+examples/*/dist
+examples/*/lua
+benchmarks/nui/apps/*/dist
+benchmarks/nui/apps/*/dist-debug

@@ -92,6 +92,27 @@ jobs:
       - name: lint
         if: ${{ !cancelled() }}
         run: pnpm lint
+  SvelteFX:
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+      - run: pnpm build
+      - name: type check SvelteFX packages
+        run: pnpm --filter "@sveltefx/*" check
+      - name: Lua half of the bridge on Lua 5.5
+        run: |
+          python3 -m pip install --quiet "lupa>=2.5"
+          pnpm test:lua
+      - name: build the example FiveM resource
+        run: |
+          pnpm build:examples
+          test -f examples/minimal/dist/index.html
+          test -f examples/minimal/lua/sveltefx.lua
   Benchmarks:
     permissions: {}
     runs-on: ubuntu-latest
