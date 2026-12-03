@@ -85,5 +85,6 @@ export {
 	setProfiling,
 	type ComponentNode,
 	type ComponentProfile,
+	type UpdateCause,
 	type Profile
 } from './component-devtools.js';

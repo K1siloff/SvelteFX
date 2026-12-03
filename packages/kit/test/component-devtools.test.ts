@@ -35,6 +35,8 @@ describe('component DevTools (runtime development hook)', () => {
 		const counter = componentProfile.current.components.find((row) => row.name === 'Counter_dev');
 		expect(counter?.updates).toBeGreaterThanOrEqual(2);
 		expect(counter?.file).toMatch(/Counter\.dev\.svelte$/);
+		// why it updated: its `count` state, twice, last to 3 (the counters start at 1 and 2)
+		expect(counter?.causes).toEqual([{ label: 'count', count: 2, value: '3' }]);
 		expect(componentProfile.current.flushes).toBeGreaterThanOrEqual(2);
 		const timeline = componentProfile.current.timeline;
 		expect(timeline.length).toBe(componentProfile.current.flushes);

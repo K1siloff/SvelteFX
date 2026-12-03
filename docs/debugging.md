@@ -7,13 +7,13 @@ Most of the work happens in a normal browser; the game is for checking what only
 1. `pnpm --filter <your-page> dev` and open the page. Outside FiveM, `GetParentResourceName` is missing, so the bridge answers `call()` with `bridge.mock.callback` handlers and `bridge.mock.emit` plays Lua's messages (see `src/bridge.ts` in the examples).
 2. Create the bridge with `inspect: import.meta.env.DEV` and render `Devtools` in development (F2):
 
-| Tab        | What to look for                                                                                                                                           |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Messages   | Every Lua message with its payload, including those dropped as out of order and those a validator rejected (`invalid`). Messages per second in the header. |
-| Calls      | Each NUI callback, its payload, answer or error, and round-trip time.                                                                                      |
-| States     | Named `createState` values, their last 50 changes with the action that made them, Undo / Redo, and Restore to go back to any change.                       |
-| Components | The live component tree with source files (needs `installComponentDevtools()` before `mount()`).                                                           |
-| Profiler   | Record, use the page, then read which components update most and how long flushes take against the 16.7 ms of a 60 FPS frame.                              |
+| Tab        | What to look for                                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Messages   | Every Lua message with its payload, including those dropped as out of order and those a validator rejected (`invalid`). Messages per second in the header.                                   |
+| Calls      | Each NUI callback, its payload, answer or error, and round-trip time.                                                                                                                        |
+| States     | Named `createState` values, their last 50 changes with the action that made them, Undo / Redo, and Restore to go back to any change.                                                         |
+| Components | The live component tree with source files (needs `installComponentDevtools()` before `mount()`).                                                                                             |
+| Profiler   | Record, use the page, then read which components update most, which values (`$state`, `$derived`, stores) made them update, and how long flushes take against the 16.7 ms of a 60 FPS frame. |
 
 3. Errors the bridge cannot throw to a caller go to `onError` (default `console.error`) with a `kind`:
 

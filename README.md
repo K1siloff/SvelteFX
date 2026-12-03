@@ -762,7 +762,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Map invalidation and scheduling behavior.
 - [ ] Map component lifecycle and teardown paths.
 - [ ] Add runtime regression tests.
-- [ ] Add development-only reactive diagnostics.
+- [x] Add development-only reactive diagnostics.
 - [ ] Add lifecycle leak detection utilities where feasible.
 - [ ] Investigate update scheduling improvements.
 - [ ] Investigate avoidable allocations.
@@ -818,7 +818,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Expose development-only component metadata.
 - [x] Build component hierarchy inspection.
 - [x] Build state inspection.
-- [ ] Build reactive dependency inspection.
+- [x] Build reactive dependency inspection.
 - [x] Build event inspection.
 - [x] Add state snapshots and history visualization.
 - [x] Build component update profiling.

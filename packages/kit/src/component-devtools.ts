@@ -12,6 +12,15 @@ export interface ComponentNode {
 	readonly children: readonly ComponentNode[];
 }
 
+/** A value whose change made a component update, and how many updates it caused. */
+export interface UpdateCause {
+	/** Name of the `$state` / `$derived` declaration, or `(unnamed)` (props, stores, each items...). */
+	readonly label: string;
+	readonly count: number;
+	/** Short preview of its value at the last update it caused. */
+	readonly value: string;
+}
+
 /** Update statistics of one component (all instances together). */
 export interface ComponentProfile {
 	readonly name: string;
@@ -20,6 +29,8 @@ export interface ComponentProfile {
 	/** Total time spent in its effects and template updates, in ms. */
 	readonly time: number;
 	readonly max: number;
+	/** What changed before its updates, most frequent first (at most 5). */
+	readonly causes: readonly UpdateCause[];
 }
 
 export interface Profile {
@@ -62,8 +73,30 @@ const stats = new Map<
 		updates: number;
 		time: number;
 		max: number;
+		causes: Map<string, { count: number; value: string }>;
 	}
 >();
+const CAUSES_SHOWN = 5;
+const PREVIEW_LENGTH = 40;
+
+/** A short, safe preview of a reactive value. */
+function preview(value: unknown): string {
+	if (typeof value === 'function') return 'ƒ';
+	if (typeof value === 'symbol') return String(value);
+	let text: string;
+	try {
+		text =
+			typeof value === 'string' ? JSON.stringify(value) : (JSON.stringify(value) ?? String(value));
+	} catch {
+		text = Object.prototype.toString.call(value);
+	}
+	return text.length > PREVIEW_LENGTH ? text.slice(0, PREVIEW_LENGTH - 1) + '…' : text;
+}
+
+interface HookCause {
+	label: string | null;
+	value: unknown;
+}
 let next_id = 1;
 let flushes = 0;
 let flush_time = 0;
@@ -105,7 +138,12 @@ function snapshot_profile(): Profile {
 		maxFlush: max_flush,
 		timeline: timeline.slice(),
 		components: Array.from(stats.values())
-			.map((entry) => ({ ...entry }))
+			.map(({ causes, ...entry }) => ({
+				...entry,
+				causes: Array.from(causes, ([label, cause]) => ({ label, ...cause }))
+					.sort((a, b) => b.count - a.count)
+					.slice(0, CAUSES_SHOWN)
+			}))
 			.sort((a, b) => b.time - a.time)
 	};
 }
@@ -189,7 +227,7 @@ export function installComponentDevtools() {
 			});
 			schedule_tree();
 		},
-		effect(component: ComponentFunction | null, duration: number) {
+		effect(component: ComponentFunction | null, duration: number, causes: HookCause[] = []) {
 			let entry = stats.get(component);
 			if (entry === undefined) {
 				const file = component ? (files.get(component) ?? null) : null;
@@ -198,13 +236,25 @@ export function installComponentDevtools() {
 					file,
 					updates: 0,
 					time: 0,
-					max: 0
+					max: 0,
+					causes: new Map()
 				};
 				stats.set(component, entry);
 			}
 			entry.updates++;
 			entry.time += duration;
 			if (duration > entry.max) entry.max = duration;
+			for (const cause of causes) {
+				const label = cause.label ?? '(unnamed)';
+				const known = entry.causes.get(label);
+				const value = preview(cause.value);
+				if (known) {
+					known.count++;
+					known.value = value;
+				} else {
+					entry.causes.set(label, { count: 1, value });
+				}
+			}
 			schedule_profile();
 		},
 		flush(duration: number) {

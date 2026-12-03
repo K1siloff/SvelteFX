@@ -314,7 +314,9 @@
 				<table>
 					<thead>
 						<tr
-							><th>Component</th><th>Updates</th><th>Total ms</th><th>Avg ms</th><th>Max ms</th></tr
+							><th>Component</th><th>Updates</th><th>Total ms</th><th>Avg ms</th><th>Max ms</th><th
+								>Updated by</th
+							></tr
 						>
 					</thead>
 					<tbody>
@@ -325,12 +327,21 @@
 								<td>{row.time.toFixed(2)}</td>
 								<td>{(row.time / row.updates).toFixed(3)}</td>
 								<td>{row.max.toFixed(2)}</td>
+								<td class="causes">
+									{#each row.causes as cause (cause.label)}<span
+											class="cause"
+											title="last value: {cause.value}">{cause.label} ×{cause.count}</span
+										>{/each}
+								</td>
 							</tr>
 						{/each}
 					</tbody>
 				</table>
 				{#if profile_rows.length === 0}
-					<p class="empty">Press Record, use the page, then read which components update most.</p>
+					<p class="empty">
+						Press Record, use the page, then read which components update most and which values
+						made them update.
+					</p>
 				{/if}
 			{:else if tab === 'states'}
 				{#each states as entry (entry.name)}
@@ -684,5 +695,19 @@
 	.empty {
 		padding: 0.6rem;
 		color: #7b8394;
+	}
+
+	.causes {
+		text-align: left;
+	}
+
+	.cause {
+		display: inline-block;
+		margin: 0 4px 2px 0;
+		padding: 0 5px;
+		border-radius: 4px;
+		background: rgb(255 255 255 / 0.08);
+		font-family: ui-monospace, monospace;
+		white-space: nowrap;
 	}
 </style>
