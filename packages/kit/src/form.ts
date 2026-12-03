@@ -21,9 +21,12 @@ export interface FormState<T> {
 	readonly shown: FormErrors;
 }
 
+/** What a validator function returns: missing, `undefined` or empty lists mean no error. */
+export type FormValidationResult = Readonly<Record<string, readonly string[] | undefined>>;
+
 export type FormValidator<T> =
 	| StandardSchemaV1<unknown, T>
-	| ((values: T) => FormErrors | Promise<FormErrors>);
+	| ((values: T) => FormValidationResult | Promise<FormValidationResult>);
 
 export interface FormOptions<T> {
 	initial: T;
@@ -107,7 +110,13 @@ export function createForm<T>(options: FormOptions<T>): Form<T> {
 	async function run_validation(values: T): Promise<{ errors: FormErrors; output: T }> {
 		const validator = options.validate;
 		if (validator === undefined) return { errors: {}, output: values };
-		if (typeof validator === 'function') return { errors: await validator(values), output: values };
+		if (typeof validator === 'function') {
+			const errors: Record<string, readonly string[]> = {};
+			for (const [key, list] of Object.entries(await validator(values))) {
+				if (list !== undefined && list.length > 0) errors[key] = list;
+			}
+			return { errors, output: values };
+		}
 		const result = await validator['~standard'].validate(values);
 		if (!result.issues) return { errors: {}, output: result.value };
 		const errors: Record<string, string[]> = {};

@@ -50,3 +50,32 @@ describe('component DevTools (runtime development hook)', () => {
 		expect(componentTree.current.find((node) => node.name === 'Panel_dev')).toBeUndefined();
 	});
 });
+
+describe('runtime hook under HMR', () => {
+	it('names a component wrapped by hmr() after the compiled component, not "wrapper"', async () => {
+		// The test reproduces what compiled HMR code does: it needs the runtime's own hmr().
+		/* eslint-disable svelte/no-svelte-internal */
+		// @ts-expect-error the runtime internals ship without type declarations
+		const { hmr } = await import('svelte/internal/client');
+		/* eslint-enable svelte/no-svelte-internal */
+		const { devtools_component } =
+			// @ts-expect-error the runtime internals ship without type declarations
+			await import('../../svelte/src/internal/client/dev/sveltefx-devtools.js');
+		const { default: Counter } = await import('./fixtures/Counter.dev.svelte');
+		const global = globalThis as Record<string, unknown>;
+		const previous = global.__SVELTEFX_DEVTOOLS__;
+		const seen: Array<{ name: string; file: string | null }> = [];
+		global.__SVELTEFX_DEVTOOLS__ = {
+			component: (info: { name: string; file: string | null }) => seen.push(info)
+		};
+		try {
+			const wrapper = hmr(Counter as never);
+			expect((wrapper as { name: string }).name).toBe('wrapper');
+			devtools_component({ p: null, r: null } as never, wrapper);
+		} finally {
+			global.__SVELTEFX_DEVTOOLS__ = previous;
+		}
+		expect(seen.map((info) => info.name)).toEqual(['Counter_dev']);
+		expect(seen[0].file).toMatch(/Counter\.dev\.svelte$/);
+	});
+});

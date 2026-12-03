@@ -51,6 +51,7 @@ interface HookComponentInfo {
 
 const instances = new Map<object, Instance>();
 const files = new WeakMap<ComponentFunction, string | null>();
+const names = new WeakMap<ComponentFunction, string>();
 const stats = new Map<
 	ComponentFunction | null,
 	{
@@ -173,6 +174,7 @@ export function installComponentDevtools() {
 			// The context `mount()` creates has no component function: its children become roots.
 			if (!info.fn) return;
 			files.set(info.fn, info.file);
+			names.set(info.fn, info.name);
 			instances.set(info.context, {
 				id: next_id++,
 				name: info.name,
@@ -187,7 +189,7 @@ export function installComponentDevtools() {
 			if (entry === undefined) {
 				const file = component ? (files.get(component) ?? null) : null;
 				entry = {
-					name: component?.name || '(root)',
+					name: component ? names.get(component) || component.name || 'Anonymous' : '(root)',
 					file,
 					updates: 0,
 					time: 0,

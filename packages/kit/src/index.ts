@@ -3,6 +3,7 @@ export {
 	createResourceCache,
 	nuiResource,
 	type Resource,
+	type ResourceArgs,
 	type ResourceCache,
 	type ResourceCacheEntry,
 	type ResourceOptions,
@@ -39,6 +40,7 @@ export {
 	type FormErrors,
 	type FormOptions,
 	type FormState,
+	type FormValidationResult,
 	type FormValidator
 } from './form.js';
 export { devtoolsStates, registerDevtools, type DevtoolsStateEntry } from './devtools.js';

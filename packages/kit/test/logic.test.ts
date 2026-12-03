@@ -121,6 +121,21 @@ describe('createNotifications', () => {
 });
 
 describe('createForm', () => {
+	it('accepts validator functions that return undefined or empty lists for valid fields', async () => {
+		const form = createForm({
+			initial: { quantity: 1 },
+			validate: ({ quantity }) => ({
+				quantity: quantity > 0 ? undefined : ['Too low'],
+				'': []
+			})
+		});
+		expect(await form.validate()).toBe(true);
+		expect(form.current.errors).toEqual({});
+		form.set('quantity', 0);
+		expect(await form.validate()).toBe(false);
+		expect(form.current.errors).toEqual({ quantity: ['Too low'] });
+	});
+
 	const schema: StandardSchemaV1<unknown, { name: string; amount: number }> = {
 		'~standard': {
 			version: 1,

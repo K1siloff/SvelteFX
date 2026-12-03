@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createBridge } from '@sveltefx/fivem-bridge';
 import { createResource, createResourceCache, nuiResource } from '../src/index.js';
 
@@ -188,5 +188,16 @@ describe('nuiResource', () => {
 		expect(player.current.data).toEqual({ name: 'Player 3' });
 		expect(spy).toHaveBeenCalledWith('player:get', { id: 3 }, { signal: signals[0] });
 		bridge.dispose();
+	});
+});
+
+describe('resource arguments', () => {
+	it('makes load() arguments optional only when the fetcher takes none', async () => {
+		const none = createResource(async () => 1);
+		await expect(none.load()).resolves.toBe(1);
+		const some = createResource(async (id: number) => id * 2);
+		await expect(some.load(4)).resolves.toBe(8);
+		expectTypeOf(some.load).parameters.toEqualTypeOf<[args: number]>();
+		expectTypeOf(none.load).parameters.toEqualTypeOf<[args?: void]>();
 	});
 });

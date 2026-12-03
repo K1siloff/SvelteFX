@@ -78,17 +78,20 @@ export interface ResourceOptions<T, A> {
 	keepPrevious?: boolean;
 }
 
+/** Arguments of `load` / `preload`: optional when the fetcher takes none (`void` or `undefined`). */
+export type ResourceArgs<A> = [A] extends [void | undefined] ? [args?: A] : [args: A];
+
 export interface Resource<T, A = void> extends ReadableValue<ResourceState<T>> {
 	/**
 	 * Loads data for `args`. A newer `load` cancels this one: a late answer for old arguments never
 	 * overwrites newer data. Never rejects: the outcome is in the state. Resolves to the data, or
 	 * `undefined` if the load failed or was superseded.
 	 */
-	load(args: A): Promise<T | undefined>;
+	load(...args: ResourceArgs<A>): Promise<T | undefined>;
 	/** Loads the last arguments again, ignoring fresh cached data. */
 	refresh(): Promise<T | undefined>;
 	/** Fetches `args` into the cache without changing the state (hover, next page...). */
-	preload(args: A): Promise<T>;
+	preload(...args: ResourceArgs<A>): Promise<T>;
 	/** Stops the running load. The data shown stays. */
 	cancel(): void;
 	/** Replaces the data (optimistic update); it is also cached for the current arguments. */
@@ -280,9 +283,10 @@ export function createResource<T, A = void>(
 		get current() {
 			return state.current;
 		},
-		load: (args) => start(args, false),
+		load: (...args) => start(args[0] as A, false),
 		refresh: () => start(last_args, true),
-		preload(args) {
+		preload(...rest) {
+			const args = rest[0] as A;
 			const key = key_of(args);
 			const cached = cache?.get(key);
 			if (cached !== undefined && Date.now() - cached.time < stale_time) {
