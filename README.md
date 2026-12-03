@@ -69,7 +69,7 @@ What a FiveM NUI page gets without adding libraries:
 | New project with its Lua side                                | `create-sveltefx` (three templates)                                             | `create-vite` (web page only)                                       |
 | Concurrent rendering priorities                              | not covered                                                                     | `useTransition`, `useDeferredValue`                                 |
 
-Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md).
+Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md); package boundaries: [`docs/packages.md`](docs/packages.md).
 
 ## Measured performance
 
@@ -858,7 +858,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add testing helpers.
 - [x] Add starter templates.
 - [x] Ensure optional packages are tree-shakeable.
-- [ ] Document package boundaries and dependency rules.
+- [x] Document package boundaries and dependency rules.
 
 **Exit criteria:** developers can build a complete multi-screen NUI application using documented SvelteFX packages.
 

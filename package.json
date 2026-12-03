@@ -20,6 +20,7 @@
     "format": "rsvelte format",
     "ship": "bash scripts/ship.sh",
     "check:treeshake": "node scripts/check-treeshake.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
     "test": "vitest run",
     "test:lua": "python packages/fivem-bridge/test/lua/test_sveltefx.py",
     "build:examples": "pnpm --filter \"sveltefx-example-*\" build",

@@ -104,6 +104,8 @@ jobs:
       - run: pnpm build
       - name: type check SvelteFX packages
         run: pnpm --filter "@sveltefx/*" check
+      - name: package boundaries
+        run: node scripts/check-boundaries.mjs
       - name: tree-shaking and size budgets
         run: node scripts/check-treeshake.mjs
       - name: Lua half of the bridge on Lua 5.5

@@ -30,7 +30,8 @@ fi
 step "build"
 pnpm build
 
-step "tree-shaking and size budgets"
+step "package boundaries, tree-shaking and size budgets"
+node scripts/check-boundaries.mjs
 node scripts/check-treeshake.mjs
 
 step "types"

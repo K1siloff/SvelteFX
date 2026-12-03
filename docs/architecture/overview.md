@@ -48,4 +48,6 @@ Upstream's own internal documentation is kept in `documentation/internals`, nota
 - **Page load**: Lua holds every message until the page calls `bridge.ready()`, so nothing sent during loading is lost.
 - **Rendering cost**: stores apply at most one update per frame; `sync` writes only the values that changed, so a resent state does not rebuild the page.
 
+What each package may depend on: [../packages.md](../packages.md).
+
 Details and API: [`packages/fivem-bridge/README.md`](../../packages/fivem-bridge/README.md). Constraints of the NUI environment: [`../fivem/nui.md`](../fivem/nui.md).
