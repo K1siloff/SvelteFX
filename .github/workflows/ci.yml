@@ -128,7 +128,7 @@ jobs:
           test -f examples/phone/lua/sveltefx.lua
           test -f examples/hud/dist/index.html
           test -f examples/hud/lua/sveltefx.lua
-          ! grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js
+          node scripts/check-production.mjs
       - name: create and build a resource with @sveltefx/create
         run: |
           node packages/create/dist/cli.js "$RUNNER_TEMP/my-phone" --template phone

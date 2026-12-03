@@ -59,10 +59,7 @@ test -f examples/phone/lua/sveltefx.lua
 test -f examples/hud/dist/index.html
 test -f examples/hud/lua/sveltefx.lua
 test -f packages/create/templates/phone/fxmanifest.lua
-if grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js; then
-	echo "ship: DevTools ended up in the production build of examples/kit" >&2
-	exit 1
-fi
+node scripts/check-production.mjs
 
 step "push $(git rev-parse --short HEAD) to main"
 git push origin HEAD:main

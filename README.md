@@ -750,7 +750,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Benchmark compiler output against upstream.
 - [ ] Investigate safe compile-time optimizations.
 - [ ] Add tests for every compiler optimization.
-- [ ] Ensure development instrumentation can be removed from production builds.
+- [x] Ensure development instrumentation can be removed from production builds.
 - [ ] Document compiler differences from upstream.
 
 **Exit criteria:** the SvelteFX compiler builds real applications and passes its compatibility and regression suite.
