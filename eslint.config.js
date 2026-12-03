@@ -115,7 +115,7 @@ export default [
 		files: [
 			'scripts/**/*',
 			'examples/*/web/scripts/**/*',
-			'packages/*/scripts/**/*',
+			'packages/create/scripts/**/*',
 			'packages/create/src/cli.ts'
 		],
 		rules: {
