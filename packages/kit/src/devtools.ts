@@ -9,6 +9,16 @@ export interface DevtoolsStateEntry {
 	undo?(): void;
 	redo?(): void;
 	restore?(snapshot: unknown): void;
+	/** Reports every change with the action that made it (`set`, `patch`, `undo`, `load`...). */
+	changes?(listener: (change: StateChange) => void): () => void;
+}
+
+/** One change of a registered state. */
+export interface StateChange {
+	readonly action: string;
+	readonly value: unknown;
+	/** `performance.now()` when it happened. */
+	readonly time: number;
 }
 
 const registry = create_store<ReadonlyMap<string, DevtoolsStateEntry>>(new Map());

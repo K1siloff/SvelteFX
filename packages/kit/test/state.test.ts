@@ -165,8 +165,18 @@ describe('createState', () => {
 		const state = createState({ a: 1 }, { name: 'inventory', history: 3 });
 		const entry = devtoolsStates.current.get('inventory');
 		expect(entry?.store.current).toEqual({ a: 1 });
+		const actions: string[] = [];
+		const stop = entry?.changes?.((change) => actions.push(change.action));
 		state.set({ a: 2 });
+		state.patch({ a: 3 }, 'buy');
+		state.set(state.current); // same value: not a change, not reported
 		entry?.undo?.();
+		entry?.undo?.();
+		entry?.redo?.();
+		entry?.restore?.({ a: 9 });
+		stop?.();
+		state.set({ a: 1 });
+		expect(actions).toEqual(['set', 'buy', 'undo', 'undo', 'redo', 'restore']);
 		expect(state.current).toEqual({ a: 1 });
 		await state.dispose();
 		expect(devtoolsStates.current.has('inventory')).toBe(false);

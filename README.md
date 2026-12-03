@@ -771,7 +771,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add persistence adapters.
 - [x] Add state snapshots.
 - [x] Add state history.
-- [ ] Investigate time-travel debugging.
+- [x] Investigate time-travel debugging.
 - [x] Add unit and integration tests.
 - [ ] Document state patterns and performance considerations.
 
@@ -805,9 +805,9 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Build state inspection.
 - [ ] Build reactive dependency inspection.
 - [x] Build event inspection.
-- [ ] Add state snapshots and history visualization.
+- [x] Add state snapshots and history visualization.
 - [x] Build component update profiling.
-- [ ] Add performance timelines.
+- [x] Add performance timelines.
 - [ ] Add diagnostics for common lifecycle problems.
 - [x] Ensure production builds exclude unnecessary instrumentation.
 - [ ] Document browser and FiveM debugging workflows.

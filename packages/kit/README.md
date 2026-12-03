@@ -184,7 +184,9 @@ if (import.meta.env.DEV) installComponentDevtools();
 mount(App, { target: document.body });
 ```
 
-Components shows the live component tree with source files. Profiler records, per component, how many effect and template updates ran and how long they took, plus every flush (count, total, slowest). Production builds of the runtime never call the hook. The same data is available as stores (`componentTree`, `componentProfile`, `setProfiling`, `resetProfile`) to build your own overlay.
+Components shows the live component tree with source files. Profiler records, per component, how many effect and template updates ran and how long they took, plus every flush (count, total, slowest) and a timeline of the last 120 flushes against the 16.7 ms of a 60 FPS frame.
+
+The States tab lists the last 50 changes of each named state with the action that made them (`set`, `patch`, your own action names, `undo`, `load`...): **Restore** puts the state back to any of them (time travel), recorded as a new change so it can be undone. Production builds of the runtime never call the hook. The same data is available as stores (`componentTree`, `componentProfile`, `setProfiling`, `resetProfile`) to build your own overlay.
 
 ## Router: `createRouter` / `RouterView`
 

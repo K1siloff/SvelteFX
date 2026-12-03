@@ -36,6 +36,9 @@ describe('component DevTools (runtime development hook)', () => {
 		expect(counter?.updates).toBeGreaterThanOrEqual(2);
 		expect(counter?.file).toMatch(/Counter\.dev\.svelte$/);
 		expect(componentProfile.current.flushes).toBeGreaterThanOrEqual(2);
+		const timeline = componentProfile.current.timeline;
+		expect(timeline.length).toBe(componentProfile.current.flushes);
+		expect(timeline.every((flush) => flush.duration >= 0)).toBe(true);
 
 		// Destroyed components leave the tree. (Compiled names come from the file: Panel.dev -> Panel_dev.)
 		app.hide();

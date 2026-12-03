@@ -1,4 +1,4 @@
-import { registerDevtools } from './devtools.js';
+import { registerDevtools, type StateChange } from './devtools.js';
 import type { StorageAdapter } from './storage.js';
 import { create_store, select, type ReadableValue } from './store.js';
 
@@ -91,6 +91,13 @@ export function createState<T>(initial: T, options: StateOptions<T> = {}): State
 
 	const sync_counts = () => counts.set({ past: past.length, future: future.length });
 
+	const change_listeners = new Set<(change: StateChange) => void>();
+	function report(action: string) {
+		if (change_listeners.size === 0) return;
+		const change = { action, value: store.current, time: performance.now() };
+		for (const listener of change_listeners) listener(change);
+	}
+
 	function commit(next: T, action: string, record = true) {
 		const previous = store.current;
 		for (const fn of middleware) next = fn({ previous, next, action });
@@ -104,6 +111,7 @@ export function createState<T>(initial: T, options: StateOptions<T> = {}): State
 		store.set(next);
 		if (limit > 0) sync_counts();
 		schedule_save();
+		report(action);
 	}
 
 	function save_now() {
@@ -142,6 +150,7 @@ export function createState<T>(initial: T, options: StateOptions<T> = {}): State
 			is_plain_object(initial) && is_plain_object(data) ? { ...initial, ...data } : data
 		) as T;
 		store.set(value);
+		report('load');
 	}
 
 	let ready: Promise<void> = Promise.resolve();
@@ -168,12 +177,13 @@ export function createState<T>(initial: T, options: StateOptions<T> = {}): State
 	}
 
 	/** Undo / redo: moves the current value to `to` and the last value of `from` in its place. */
-	function move(from: T[], to: T[]) {
+	function move(from: T[], to: T[], action: string) {
 		const value = from.pop() as T;
 		to.push(store.current);
 		store.set(value);
 		sync_counts();
 		schedule_save();
+		report(action);
 	}
 
 	const history: ReadableValue<{ past: number; future: number }> = {
@@ -195,10 +205,10 @@ export function createState<T>(initial: T, options: StateOptions<T> = {}): State
 		snapshot: () => structuredClone(store.current),
 		restore: (snapshot) => commit(structuredClone(snapshot), 'restore'),
 		undo() {
-			if (past.length > 0) move(past, future);
+			if (past.length > 0) move(past, future, 'undo');
 		},
 		redo() {
-			if (future.length > 0) move(future, past);
+			if (future.length > 0) move(future, past, 'redo');
 		},
 		history,
 		reset: () => commit(initial, 'reset'),
@@ -224,7 +234,11 @@ export function createState<T>(initial: T, options: StateOptions<T> = {}): State
 					history: limit > 0 ? history : undefined,
 					undo: limit > 0 ? state.undo : undefined,
 					redo: limit > 0 ? state.redo : undefined,
-					restore: (snapshot) => state.restore(snapshot as T)
+					restore: (snapshot) => state.restore(snapshot as T),
+					changes(listener) {
+						change_listeners.add(listener);
+						return () => change_listeners.delete(listener);
+					}
 				});
 
 	return state;

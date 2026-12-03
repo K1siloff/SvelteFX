@@ -43,7 +43,12 @@ export {
 	type FormValidationResult,
 	type FormValidator
 } from './form.js';
-export { devtoolsStates, registerDevtools, type DevtoolsStateEntry } from './devtools.js';
+export {
+	devtoolsStates,
+	registerDevtools,
+	type DevtoolsStateEntry,
+	type StateChange
+} from './devtools.js';
 export { focusTrap, focusableElements } from './focus.js';
 export {
 	createRouter,

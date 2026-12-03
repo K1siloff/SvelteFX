@@ -267,6 +267,17 @@ describe('Devtools', () => {
 		(root.querySelector('[aria-label="Undo"]') as HTMLButtonElement).click();
 		flushSync();
 		expect(state.current).toEqual({ cash: 10 });
+
+		// The change log lists every action, newest first, and can go back to any of them.
+		state.patch({ cash: 40 });
+		flushSync();
+		const actions = Array.from(root.querySelectorAll('.changes .action')).map((a) => a.textContent);
+		expect(actions).toEqual(['patch', 'undo', 'set', 'seen']);
+		const set_row = root.querySelectorAll('.changes li')[2];
+		(set_row.querySelector('button') as HTMLButtonElement).click();
+		flushSync();
+		expect(state.current).toEqual({ cash: 25 });
+		expect(root.querySelector('.changes .action')?.textContent).toBe('restore');
 		void state.dispose();
 		bridge.dispose();
 	});

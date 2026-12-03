@@ -28,6 +28,8 @@ export interface Profile {
 	/** Total time spent flushing updates, in ms. */
 	readonly flushTime: number;
 	readonly maxFlush: number;
+	/** The last 120 flushes recorded, oldest first: `performance.now()` and duration in ms. */
+	readonly timeline: ReadonlyArray<{ readonly time: number; readonly duration: number }>;
 	/** Sorted by total time, slowest first. */
 	readonly components: readonly ComponentProfile[];
 }
@@ -66,6 +68,8 @@ let next_id = 1;
 let flushes = 0;
 let flush_time = 0;
 let max_flush = 0;
+let timeline: Array<{ time: number; duration: number }> = [];
+const TIMELINE_SIZE = 120;
 let recording = false;
 let installed = false;
 let tree_scheduled = false;
@@ -99,6 +103,7 @@ function snapshot_profile(): Profile {
 		flushes,
 		flushTime: flush_time,
 		maxFlush: max_flush,
+		timeline: timeline.slice(),
 		components: Array.from(stats.values())
 			.map((entry) => ({ ...entry }))
 			.sort((a, b) => b.time - a.time)
@@ -206,6 +211,8 @@ export function installComponentDevtools() {
 			flushes++;
 			flush_time += duration;
 			if (duration > max_flush) max_flush = duration;
+			timeline.push({ time: performance.now(), duration });
+			if (timeline.length > TIMELINE_SIZE) timeline = timeline.slice(-TIMELINE_SIZE);
 			schedule_profile();
 		}
 	};
@@ -222,5 +229,6 @@ export function resetProfile() {
 	flushes = 0;
 	flush_time = 0;
 	max_flush = 0;
+	timeline = [];
 	profile.set(snapshot_profile());
 }

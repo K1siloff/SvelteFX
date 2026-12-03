@@ -13,7 +13,7 @@
 <script lang="ts">
 	import type { Bridge, InspectorEntry } from '@sveltefx/fivem-bridge';
 	import { untrack } from 'svelte';
-	import { devtoolsStates } from '../devtools.js';
+	import { devtoolsStates, type StateChange } from '../devtools.js';
 	import {
 		componentProfile,
 		componentTree,
@@ -46,8 +46,13 @@
 	let cleared_before = $state(0);
 	let values = $state.raw<Record<string, unknown>>({});
 	let histories = $state.raw<Record<string, { past: number; future: number }>>({});
+	let changes = $state.raw<Record<string, readonly StateChange[]>>({});
+	const CHANGES_KEPT = 50;
 
 	const MESSAGE_KINDS = new Set(['event', 'dropped', 'invalid']);
+	/** One frame at 60 FPS: flushes longer than this risk a dropped frame. */
+	const FRAME_MS = 1000 / 60;
+	const TIMELINE_BARS = 120;
 
 	$effect(() => {
 		const inspector = bridge?.inspector;
@@ -63,16 +68,29 @@
 		// Plain copies, so the effect does not depend on the `$state` it writes.
 		let current_values: Record<string, unknown> = {};
 		let current_histories: Record<string, { past: number; future: number }> = {};
-		const stops = states.flatMap((entry) => [
-			entry.store.subscribe((value) => {
-				current_values = { ...current_values, [entry.name]: value };
-				values = current_values;
-			}),
-			entry.history?.subscribe((value) => {
-				current_histories = { ...current_histories, [entry.name]: value };
-				histories = current_histories;
-			}) ?? (() => {})
-		]);
+		// Kept when a state is added or removed later.
+		let current_changes = untrack(() => changes);
+		const record = (name: string, change: StateChange) => {
+			const list = [...(current_changes[name] ?? []), change];
+			current_changes = { ...current_changes, [name]: list.slice(-CHANGES_KEPT) };
+			changes = current_changes;
+		};
+		const stops = states.flatMap((entry) => {
+			if (!current_changes[entry.name]) {
+				record(entry.name, { action: 'seen', value: entry.store.current, time: performance.now() });
+			}
+			return [
+				entry.store.subscribe((value) => {
+					current_values = { ...current_values, [entry.name]: value };
+					values = current_values;
+				}),
+				entry.history?.subscribe((value) => {
+					current_histories = { ...current_histories, [entry.name]: value };
+					histories = current_histories;
+				}) ?? (() => {}),
+				entry.changes?.((change) => record(entry.name, change)) ?? (() => {})
+			];
+		});
 		return () => stops.forEach((stop) => stop());
 	});
 
@@ -115,6 +133,12 @@
 		}
 		return result;
 	}
+	// The panel's own updates are not the page's: leave them out of the profile.
+	const profile_rows = $derived(
+		$componentProfile.components
+			.filter((row) => !(row.name === 'Devtools' && (row.file ?? '').includes('Devtools.svelte')))
+			.slice(0, limit)
+	);
 	const visible_tree = $derived(filter_tree($componentTree, filter.trim().toLowerCase()));
 
 	$effect(() => {
@@ -249,6 +273,44 @@
 					<span class="stat">{$componentProfile.flushTime.toFixed(1)} ms total</span>
 					<span class="stat">{$componentProfile.maxFlush.toFixed(2)} ms max</span>
 				</div>
+				{@const timeline = $componentProfile.timeline}
+				{#if timeline.length > 0}
+					{@const longest = Math.max(...timeline.map((f) => f.duration))}
+					<!-- The scale follows the longest flush; the frame line shows once a flush gets near it. -->
+					{@const top = Math.max(longest * 1.25, 1)}
+					<figure class="timeline">
+						<svg
+							viewBox="0 0 {TIMELINE_BARS} 40"
+							preserveAspectRatio="none"
+							role="img"
+							aria-label="Duration of the last {timeline.length} flushes"
+						>
+							{#each timeline as flush, i (flush.time + ':' + i)}
+								{@const height = Math.max(1, (flush.duration / top) * 40)}
+								<rect
+									x={TIMELINE_BARS - timeline.length + i + 0.1}
+									y={40 - height}
+									width="0.8"
+									{height}
+									class:slow={flush.duration > FRAME_MS}
+									><title>{flush.duration.toFixed(2)} ms</title></rect
+								>
+							{/each}
+							{#if FRAME_MS <= top}
+								<line
+									x1="0"
+									x2={TIMELINE_BARS}
+									y1={40 - (FRAME_MS / top) * 40}
+									y2={40 - (FRAME_MS / top) * 40}
+								/>
+							{/if}
+						</svg>
+						<figcaption>
+							Last {timeline.length} flushes, scale 0–{top.toFixed(1)} ms. A 60 FPS frame lasts
+							{FRAME_MS.toFixed(1)} ms{#if FRAME_MS <= top}&nbsp;(dashed line){/if}.
+						</figcaption>
+					</figure>
+				{/if}
 				<table>
 					<thead>
 						<tr
@@ -256,7 +318,7 @@
 						>
 					</thead>
 					<tbody>
-						{#each $componentProfile.components.slice(0, limit) as row (row.name + row.file)}
+						{#each profile_rows as row (row.name + row.file)}
 							<tr title={row.file ?? ''}>
 								<td class="name">{row.name}</td>
 								<td>{row.updates}</td>
@@ -267,7 +329,7 @@
 						{/each}
 					</tbody>
 				</table>
-				{#if $componentProfile.components.length === 0}
+				{#if profile_rows.length === 0}
 					<p class="empty">Press Record, use the page, then read which components update most.</p>
 				{/if}
 			{:else if tab === 'states'}
@@ -306,6 +368,22 @@
 							{/if}
 						</summary>
 						<pre>{pretty(values[entry.name])}</pre>
+						{#if (changes[entry.name]?.length ?? 0) > 1}
+							<ol class="changes" aria-label="Changes of {entry.name}">
+								{#each [...(changes[entry.name] ?? [])].reverse() as change, index (change.time + change.action + index)}
+									<li title={preview(change.value)}>
+										<span class="time">{(change.time / 1000).toFixed(2)}s</span>
+										<span class="action">{change.action}</span>
+										<span class="value">{preview(change.value)}</span>
+										{#if entry.restore && index > 0}
+											<button type="button" onclick={() => entry.restore?.(change.value)}>
+												Restore
+											</button>
+										{/if}
+									</li>
+								{/each}
+							</ol>
+						{/if}
 					</details>
 				{:else}
 					<p class="empty">
@@ -506,6 +584,73 @@
 
 	.file {
 		color: #7b8394;
+	}
+
+	.timeline {
+		margin: 6px 10px;
+	}
+
+	.timeline svg {
+		display: block;
+		width: 100%;
+		height: 48px;
+		/* not an icon: no stroke from the icon style above */
+		stroke: none;
+		background: rgb(255 255 255 / 0.03);
+	}
+
+	.timeline figcaption {
+		margin-top: 2px;
+		color: #71717a;
+		font-size: 11px;
+	}
+
+	.timeline rect {
+		fill: #60a5fa;
+	}
+
+	.timeline rect.slow {
+		fill: #f87171;
+	}
+
+	.timeline line {
+		stroke: #fbbf24;
+		stroke-width: 0.3;
+		stroke-dasharray: 1 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.changes {
+		margin: 4px 0 0;
+		padding: 0 10px;
+		list-style: none;
+		max-height: 160px;
+		overflow: auto;
+	}
+
+	.changes li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 2px 0;
+		border-top: 1px solid rgb(255 255 255 / 0.05);
+	}
+
+	.changes .time {
+		color: #71717a;
+		min-width: 56px;
+	}
+
+	.changes .action {
+		color: #c084fc;
+		min-width: 56px;
+	}
+
+	.changes .value {
+		flex: 1;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	.profiler-bar {
