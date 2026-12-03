@@ -6,8 +6,8 @@ done on the UI thread (scripts, style, layout) while the scenario ran.
 
 | Environment | |
 |---|---|
-| date | 2026-12-03T12:24:15.297Z |
-| commit | 9b9446f84 |
+| date | 2026-12-03T13:20:52.458Z |
+| commit | 8118a41f2 |
 | os | Windows_NT 10.0.26300 (x64) |
 | cpu | AMD Ryzen 7 9800X3D 8-Core Processor |
 | cores | 16 |
@@ -22,9 +22,9 @@ HUD stream: 8 fields, one message each, every frame (300 frames, 2400 messages)
 
 | | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
 |---|---|---|---|---|---|---|
-| SvelteFX | 80.9 [75.1–81.6] | 19.3 | 11.5 | 2399 | 0.92× | 0.73× |
-| Svelte 5.60.0 | 87.6 [82.7–93.9] | 20.6 | 12.3 | 2399 | 1.00× | 0.79× |
-| React 19.3.1 | 110.9 [108.1–115.7] | 34.1 | 11.8 | 2399 | 1.27× | 1.00× |
+| SvelteFX | 79.3 [77.2–84.1] | 19.3 | 11.2 | 2399 | 0.93× | 0.75× |
+| Svelte 5.60.0 | 85.7 [80.5–91.9] | 20.5 | 11.3 | 2399 | 1.00× | 0.81× |
+| React 19.3.1 | 106.3 [103.6–113.4] | 33.3 | 10.9 | 2399 | 1.24× | 1.00× |
 
 ## hud-burst
 
@@ -32,9 +32,9 @@ HUD burst: the game sends faster than the page renders, 4 messages per field per
 
 | | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
 |---|---|---|---|---|---|---|
-| SvelteFX | 116.6 [115.5–121.3] | 25.8 | 10.9 | 2400 | 0.73× | 0.55× |
-| Svelte 5.60.0 | 160.7 [152.8–167.8] | 49.6 | 11.0 | 9599 | 1.00× | 0.75× |
-| React 19.3.1 | 213.0 [208.8–218.3] | 66.2 | 11.0 | 2400 | 1.33× | 1.00× |
+| SvelteFX | 119.6 [117.4–121.6] | 26.7 | 11.0 | 2400 | 0.73× | 0.56× |
+| Svelte 5.60.0 | 164.7 [155.3–174.4] | 57.2 | 11.5 | 9599 | 1.00× | 0.78× |
+| React 19.3.1 | 212.3 [202.6–219.8] | 66.2 | 11.2 | 2400 | 1.29× | 1.00× |
 
 ## hud-stack
 
@@ -42,9 +42,9 @@ HUD full stack: same game updates as hud-stream, each app receiving what its own
 
 | | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
 |---|---|---|---|---|---|---|
-| SvelteFX | 66.0 [64.0–68.4] | 17.7 | 10.6 | 2399 | 0.79× | 0.62× |
-| Svelte 5.60.0 | 83.8 [82.4–85.1] | 20.3 | 10.9 | 2399 | 1.00× | 0.78× |
-| React 19.3.1 | 107.1 [105.8–111.3] | 33.8 | 11.0 | 2399 | 1.28× | 1.00× |
+| SvelteFX | 69.1 [66.6–72.7] | 18.3 | 11.0 | 2399 | 0.80× | 0.65× |
+| Svelte 5.60.0 | 86.0 [83.1–88.8] | 20.2 | 11.6 | 2399 | 1.00× | 0.81× |
+| React 19.3.1 | 105.6 [102.7–112.1] | 32.6 | 11.1 | 2399 | 1.23× | 1.00× |
 
 ## inventory-patch
 
@@ -52,9 +52,19 @@ Inventory patches: 500 slots, 4 slot updates per frame (300 frames, 1200 message
 
 | | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
 |---|---|---|---|---|---|---|
-| SvelteFX | 224.2 [215.1–234.4] | 22.9 | 35.5 | 1200 | 1.00× | 0.86× |
-| Svelte 5.60.0 | 223.4 [221.2–236.5] | 21.1 | 35.6 | 1200 | 1.00× | 0.86× |
-| React 19.3.1 | 259.9 [253.0–263.6] | 48.4 | 35.7 | 1191 | 1.16× | 1.00× |
+| SvelteFX | 227.5 [220.9–233.0] | 20.8 | 36.6 | 1191 | 1.01× | 0.87× |
+| Svelte 5.60.0 | 225.0 [217.1–231.2] | 20.7 | 36.0 | 1200 | 1.00× | 0.86× |
+| React 19.3.1 | 262.4 [253.6–268.9] | 49.4 | 36.2 | 1191 | 1.17× | 1.00× |
+
+## inventory-stack
+
+Inventory full stack: same slot updates as inventory-patch, each app receiving what its own Lua side sends. Svelte and React: one SendNUIMessage per slot update (4 per frame). SvelteFX: SvelteFX.queue(name, data, false), one batched message per tick keeping every update.
+
+| | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
+|---|---|---|---|---|---|---|
+| SvelteFX | 225.3 [216.1–229.2] | 20.5 | 36.7 | 1191 | 0.98× | 0.86× |
+| Svelte 5.60.0 | 229.9 [218.0–245.7] | 21.3 | 36.3 | 1200 | 1.00× | 0.88× |
+| React 19.3.1 | 262.7 [255.0–272.2] | 49.5 | 36.4 | 1191 | 1.14× | 1.00× |
 
 ## inventory-replace
 
@@ -62,9 +72,9 @@ Inventory resent whole: 500 slots, 10 changed, once per frame (60 frames)
 
 | | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
 |---|---|---|---|---|---|---|
-| SvelteFX | 61.4 [60.4–64.8] | 14.7 | 8.0 | 593 | 0.48× | 0.94× |
-| Svelte 5.60.0 | 128.5 [123.8–132.2] | 72.7 | 7.9 | 593 | 1.00× | 1.97× |
-| React 19.3.1 | 65.2 [63.0–69.2] | 17.3 | 8.1 | 593 | 0.51× | 1.00× |
+| SvelteFX | 62.4 [59.0–72.0] | 14.7 | 8.3 | 593 | 0.51× | 0.98× |
+| Svelte 5.60.0 | 122.1 [120.7–137.1] | 69.0 | 8.1 | 593 | 1.00× | 1.91× |
+| React 19.3.1 | 64.0 [62.9–76.2] | 17.1 | 7.9 | 593 | 0.52× | 1.00× |
 
 ## open-close
 
@@ -72,14 +82,14 @@ Panel open/close: 100-row panel toggled every frame (201 toggles)
 
 | | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |
 |---|---|---|---|---|---|---|
-| SvelteFX | 172.7 [171.6–179.1] | 30.5 | 69.4 | 199 | 0.97× | 0.97× |
-| Svelte 5.60.0 | 177.4 [172.7–182.7] | 32.9 | 70.3 | 201 | 1.00× | 1.00× |
-| React 19.3.1 | 177.7 [172.7–181.3] | 32.8 | 68.7 | 201 | 1.00× | 1.00× |
+| SvelteFX | 180.5 [167.3–195.4] | 31.1 | 71.6 | 199 | 0.98× | 0.99× |
+| Svelte 5.60.0 | 183.4 [173.7–197.8] | 33.7 | 72.5 | 201 | 1.00× | 1.01× |
+| React 19.3.1 | 182.2 [176.2–191.6] | 33.7 | 71.9 | 201 | 0.99× | 1.00× |
 
 ## Startup and bundle
 
 | | Mounted at (ms after navigation) | JS raw (kB) | JS gzip (kB) | JS brotli (kB) |
 |---|---|---|---|---|
-| SvelteFX | 11.3 [10.7–12.7] | 50.7 | 19.4 | 17.6 |
-| Svelte 5.60.0 | 10.1 [9.9–11.6] | 38.8 | 15.0 | 13.7 |
-| React 19.3.1 | 23.0 [21.7–24.9] | 218.6 | 68.1 | 58.7 |
+| SvelteFX | 11.4 [10.9–11.9] | 50.9 | 19.5 | 17.7 |
+| Svelte 5.60.0 | 10.9 [10.1–11.5] | 38.8 | 15.0 | 13.7 |
+| React 19.3.1 | 23.7 [21.8–25.0] | 218.6 | 68.1 | 58.7 |

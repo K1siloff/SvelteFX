@@ -49,22 +49,23 @@ Start with [`examples/minimal`](examples/minimal), then the [bridge documentatio
 
 Main-thread time while each scenario runs, in ms (median of 7 runs in headless Chromium; lower is better). Each scenario ends by checking that the page shows exactly the expected final state.
 
-| Scenario                                                | SvelteFX  | Svelte 5.60.0 | React 19.3.1 |
-| ------------------------------------------------------- | --------- | ------------- | ------------ |
-| HUD, 8 fields, 1 message each per frame                 | **80.9**  | 87.6          | 110.9        |
-| HUD, 4 messages per field per frame                     | **116.6** | 160.7         | 213.0        |
-| HUD, full stack (each app gets what its Lua side sends) | **66.0**  | 83.8          | 107.1        |
-| Inventory, 4 slot patches per frame                     | 224.2     | **223.4**     | 259.9        |
-| Inventory of 500 slots resent whole every frame         | **61.4**  | 128.5         | 65.2         |
-| 100-row panel opened/closed every frame                 | **172.7** | 177.4         | 177.7        |
-| JS bundle of the benchmark app, gzip (kB)               | 19.4      | **15.0**      | 68.1         |
-| Mounted after navigation (ms)                           | 11.3      | **10.1**      | 23.0         |
+| Scenario                                                     | SvelteFX  | Svelte 5.60.0 | React 19.3.1 |
+| ------------------------------------------------------------ | --------- | ------------- | ------------ |
+| HUD, 8 fields, 1 message each per frame                      | **79.3**  | 85.7          | 106.3        |
+| HUD, 4 messages per field per frame                          | **119.6** | 164.7         | 212.3        |
+| HUD, full stack (each app gets what its Lua side sends)      | **69.1**  | 86.0          | 105.6        |
+| Inventory, 4 slot patches per frame                          | 227.5     | **225.0**     | 262.4        |
+| Inventory patches, full stack (each app gets what Lua sends) | **225.3** | 229.9         | 262.7        |
+| Inventory of 500 slots resent whole every frame              | **62.4**  | 122.1         | 64.0         |
+| 100-row panel opened/closed every frame                      | **180.5** | 183.4         | 182.2        |
+| JS bundle of the benchmark app, gzip (kB)                    | 19.5      | **15.0**      | 68.1         |
+| Mounted after navigation (ms)                                | 11.4      | **10.9**      | 23.7         |
 
-Where SvelteFX is ahead, the gain comes from the bridge: stores render at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte, ahead of React with memoised rows).
+Where SvelteFX is clearly ahead, the gain comes from the bridge: stores render at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte).
 
-The `open-close` lead is within run-to-run variation (ranges overlap); treat it as a tie.
+Within run-to-run variation (ranges overlap, treat as ties): `inventory-patch`, `inventory-stack` (SvelteFX's slowest run is still faster than Svelte's median, script 20.5 vs 21.3 ms), `open-close`, and `inventory-replace` against React with memoised rows.
 
-Not yet ahead of Svelte: `inventory-patch` (same engine, same work: a tie), bundle size and mount time (the bridge adds about 4 kB gzip). Closing these gaps is the current work: see the [roadmap](#development-roadmap).
+Not ahead of Svelte: bundle size and mount time. The forked runtime itself is lighter than npm Svelte's (14.7 vs 15.0 kB gzip in this app); the difference is the bridge (4.4 kB gzip), which a bare `message` listener does not have. Mount time is measured from navigation, so it includes loading those extra bytes.
 
 Environment: AMD Ryzen 7 9800X3D 8-Core Processor, Windows_NT 10.0.26300 (x64), Chromium 151.0.7922.34 (headless, Playwright), Node v26.11.1. Full tables, min–max ranges, script and layout times: [`benchmarks/nui/results/latest.md`](benchmarks/nui/results/latest.md); raw data: [`latest.json`](benchmarks/nui/results/latest.json); method: [`benchmarks/nui/run.mjs`](benchmarks/nui/run.mjs). Run it yourself with `pnpm bench:nui`.
 

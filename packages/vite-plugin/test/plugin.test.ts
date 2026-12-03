@@ -8,7 +8,9 @@ import { findAbsoluteUrls, sveltefx } from '../src/index.js';
 const dirs: string[] = [];
 
 function project(files: Record<string, string>) {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sveltefx-vite-'));
+	// realpath: on macOS the temp folder is behind a symlink (/var -> /private/var), and Vite
+	// would then see the HTML entry as outside the root.
+	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sveltefx-vite-')));
 	dirs.push(root);
 	for (const [name, content] of Object.entries(files)) {
 		fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
