@@ -35,7 +35,7 @@ node scripts/check-treeshake.mjs
 
 step "types"
 pnpm --filter "@sveltefx/*" check
-for example in kit minimal; do
+for example in kit minimal phone; do
 	pnpm -C packages/kit exec svelte-check --workspace "../../examples/$example/web" \
 		--tsconfig ./tsconfig.json --fail-on-warnings
 done
@@ -53,6 +53,8 @@ step "examples"
 pnpm build:examples
 test -f examples/minimal/dist/index.html
 test -f examples/kit/dist/index.html
+test -f examples/phone/dist/index.html
+test -f examples/phone/lua/sveltefx.lua
 if grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js; then
 	echo "ship: DevTools ended up in the production build of examples/kit" >&2
 	exit 1

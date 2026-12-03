@@ -36,7 +36,7 @@ node scripts/upstream-sync.mjs     # adds the read-only upstream remote
 | `pnpm test:lua`                  | runs `sveltefx.lua` on a Lua 5.5 VM with mocked FiveM natives                                             |
 | `pnpm -r check`                  | type checks                                                                                               |
 | `pnpm lint`                      | ESLint and formatting                                                                                     |
-| `pnpm build:examples`            | builds `examples/minimal` and `examples/kit` into ready-to-start FiveM resources                          |
+| `pnpm build:examples`            | builds the examples (`minimal`, `kit`, `phone`) into ready-to-start FiveM resources                       |
 | `pnpm ship`                      | validates the current commit like CI (build, types, lint, tests, Lua, examples), then pushes it to `main` |
 | `pnpm bench:nui`                 | SvelteFX vs Svelte vs React on NUI workloads; writes `benchmarks/nui/results/`                            |
 | `pnpm bench`                     | upstream runtime micro-benchmarks                                                                         |

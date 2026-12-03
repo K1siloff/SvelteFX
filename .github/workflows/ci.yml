@@ -112,7 +112,7 @@ jobs:
           pnpm test:lua
       - name: type check the examples
         run: |
-          for example in kit minimal; do
+          for example in kit minimal phone; do
             pnpm -C packages/kit exec svelte-check --workspace ../../examples/$example/web --tsconfig ./tsconfig.json --fail-on-warnings
           done
       - name: build the example FiveM resource
@@ -122,6 +122,8 @@ jobs:
           test -f examples/minimal/lua/sveltefx.lua
           test -f examples/kit/dist/index.html
           test -f examples/kit/lua/sveltefx.lua
+          test -f examples/phone/dist/index.html
+          test -f examples/phone/lua/sveltefx.lua
           ! grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js
   Benchmarks:
     permissions: {}

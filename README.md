@@ -22,6 +22,7 @@ The goal is to preserve what makes Svelte powerful—compiled components, fine-g
 | [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                                                                                                                                                                         |
 | [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                                                                                                                                                                               |
 | [`examples/kit`](examples/kit)                    | A complete resource using the kit: 2000-slot inventory, shop menu and settings in `KeepAlive` tabs, purchase dialog, notifications from Lua, settings in the KVP, DevTools with component tree and profiler.                                                                                                                                                                                                                  |
+| [`examples/phone`](examples/phone)                | A phone resource: messages with optimistic sending and replies from Lua, a bank app with transfers, settings in the KVP; routes loaded on first visit and kept mounted, dialog through a `Portal`.                                                                                                                                                                                                                            |
 | [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                                                                                                                                                                    |
 
 ```lua
@@ -863,8 +864,8 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 - [ ] Build a representative HUD example.
 - [x] Build an inventory example.
-- [ ] Build a smartphone example.
-- [ ] Build a banking or dashboard example.
+- [x] Build a smartphone example.
+- [x] Build a banking or dashboard example.
 - [x] Test high-frequency state updates.
 - [x] Test large lists and tables.
 - [x] Test repeated UI open/close cycles.

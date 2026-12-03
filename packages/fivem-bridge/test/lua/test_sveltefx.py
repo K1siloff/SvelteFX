@@ -11,6 +11,7 @@ import traceback
 from lupa import lua55
 
 SOURCE = (pathlib.Path(__file__).resolve().parents[2] / "lua" / "sveltefx.lua").read_text(encoding="utf-8")
+EXAMPLES = pathlib.Path(__file__).resolve().parents[4] / "examples"
 
 
 def to_py(value):
@@ -52,6 +53,27 @@ class FiveM:
         self.lua.execute("_ENV.Citizen = { SetTimeout = function(ms, fn) __timer(fn) end }")
         self.lua.execute(SOURCE, "@sveltefx.lua")
         self.sfx = g.SvelteFX
+
+    def load_example(self, name):
+        """Runs examples/<name>/client.lua after sveltefx.lua, with the natives the examples use."""
+        g = self.lua.globals()
+        self.commands = {}
+        self.key_mappings = []
+        self.threads = []
+        g.RegisterCommand = lambda name, fn, restricted: self.commands.__setitem__(name, fn)
+        g.RegisterKeyMapping = lambda *args: self.key_mappings.append(tuple(args))
+        g.GetCloudTimeAsInt = lambda: 1_800_000_000
+        g.PlayerPedId = lambda: 1
+        g.PlayerId = lambda: 0
+        g.GetPlayerName = lambda player: "Tester"
+        g.GetEntityHealth = lambda ped: 200
+        g.GetEntitySpeed = lambda ped: 0.0
+        g.GetPedArmour = lambda ped: 0
+        g.Wait = lambda ms: None
+        g.CreateThread = lambda fn: self.threads.append(fn)
+        self.lua.execute("Citizen.CreateThread = CreateThread")
+        source = (EXAMPLES / name / "client.lua").read_text(encoding="utf-8")
+        self.lua.execute(source, f"@examples/{name}/client.lua")
 
     def nui_call(self, name, data=None):
         replies = []
@@ -245,6 +267,58 @@ def storage_keeps_values_in_the_resource_kvp():
     assert bad[0]["ok"] is False and "storage key" in bad[0]["error"]
     big = env.nui_call("sfx:kvp:set", env.lua.table_from({"key": "a", "value": "x" * 70000}))
     assert big[0]["ok"] is False and "larger than 65536" in big[0]["error"]
+
+
+@test
+def every_example_runs_on_lua_5_5():
+    names = sorted(p.name for p in EXAMPLES.iterdir() if (p / "client.lua").exists())
+    assert {"minimal", "kit", "phone"} <= set(names), names
+    for name in names:
+        env = FiveM()
+        env.load_example(name)
+        assert env.commands, f"{name} registers no command"
+
+
+@test
+def phone_example_messages_and_bank():
+    env = FiveM()
+    env.load_example("phone")
+    assert set(env.commands) == {"phone"}
+    assert env.key_mappings == [("phone", "Open the phone", "keyboard", "F1")]
+    env.nui_call("sfx:ready")
+    table = env.lua.table_from
+
+    contacts = env.nui_call("contacts:list")[0]["data"]
+    assert [c["id"] for c in contacts] == ["alex", "sam", "jordan"]
+    assert [m["text"] for m in env.nui_call("messages:list", table({"contact": "alex"}))[0]["data"]] == [
+        "Meet at the pier at 8?"
+    ]
+    # Lua returns an empty table for an empty thread: the page treats it as an empty list.
+    assert env.nui_call("messages:list", table({"contact": "sam"}))[0]["ok"] is True
+
+    sent = env.nui_call("messages:send", table({"contact": "sam", "text": "  hi  "}))[0]
+    assert sent["ok"] and sent["data"]["text"] == "hi" and sent["data"]["from"] == "me"
+    assert env.nui_call("messages:send", table({"contact": "sam", "text": "   "}))[0]["error"] == "empty message"
+    assert env.nui_call("messages:send", table({"contact": "nobody", "text": "x"}))[0]["error"] == "unknown contact"
+    env.run_timers()
+    replies = [m for m in env.messages if m.get("action") == "messages:new"]
+    assert len(replies) == 1 and replies[0]["data"]["contact"] == "sam" and replies[0]["data"]["from"] == "sam"
+
+    account = env.nui_call("bank:account")[0]["data"]
+    assert account["balance"] == 2500
+    ok = env.nui_call("bank:transfer", table({"to": "555-0102", "amount": 150}))[0]
+    assert ok["ok"] and ok["data"]["balance"] == 2350
+    assert ok["data"]["transaction"]["label"] == "Transfer to Sam" and ok["data"]["transaction"]["amount"] == -150
+    assert "not enough money" in env.nui_call("bank:transfer", table({"to": "555-0102", "amount": 5000}))[0]["error"]
+    assert "whole number" in env.nui_call("bank:transfer", table({"to": "555-0102", "amount": 1.5}))[0]["error"]
+    assert "no account" in env.nui_call("bank:transfer", table({"to": "555-9999", "amount": 1}))[0]["error"]
+    history = env.nui_call("bank:account")[0]["data"]["history"]
+    assert [t["amount"] for t in history] == [-150]
+
+    # /phone bank opens the phone on the bank app.
+    env.commands["phone"](0, table({1: "bank"}))
+    actions = [m.get("action") for m in env.messages]
+    assert "router:navigate" in actions and actions[-1] == "sfx:visible"
 
 
 def main():
