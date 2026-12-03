@@ -1,5 +1,5 @@
 // Where the main-thread time and the allocations of each NUI benchmark scenario go, for the
-// SvelteFX app and the official Svelte app: CPU profile (self time per function) and sampled
+// SvelteFX app, the same Svelte app built with SvelteFX (runtime only) and the official Svelte app: CPU profile (self time per function) and sampled
 // allocations (including objects already collected), on builds that are not minified so that
 // functions keep their names. The scenarios and the in-page driver are those of run.mjs.
 //
@@ -18,8 +18,12 @@ import { FIELDS } from './shared/spec.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUNS = Number(process.env.PROFILE_RUNS ?? 3);
-const APPS = ['sveltefx', 'svelte'];
-const LABELS = { sveltefx: 'SvelteFX', svelte: 'Svelte 5.60.0' };
+const APPS = process.env.PROFILE_APPS?.split(',') ?? ['sveltefx', 'sveltefx-runtime', 'svelte'];
+const LABELS = {
+	sveltefx: 'SvelteFX',
+	'sveltefx-runtime': 'SvelteFX runtime only',
+	svelte: 'Svelte 5.60.0'
+};
 const TOP = 10;
 
 /** Groups a profiled function by where it comes from, using the module it was bundled from. */

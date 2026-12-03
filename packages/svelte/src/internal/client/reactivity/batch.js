@@ -162,6 +162,24 @@ let last_scheduled_effect = null;
  * therefore need to be processed again once the current flush is done (see `#commit`)
  * @type {Set<Batch>}
  */
+/**
+ * SvelteFX: shared empty collections. A batch starts with these instead of allocating its own
+ * `Map` / `Set` for state that synchronous updates never write (callbacks, pending async work,
+ * skipped branches...). It replaces one with its own on the first write, see `own`. Reading,
+ * iterating, `delete` and `clear` work on the empty ones as on any empty collection.
+ * @type {Map<any, any>}
+ */
+const EMPTY_MAP = new Map();
+/** @type {Set<any>} */
+const EMPTY_SET = new Set();
+
+if (DEV) {
+	// a write that skipped `own` would leak into every batch
+	EMPTY_MAP.set = EMPTY_SET.add = () => {
+		throw new Error('SvelteFX: write to a shared empty batch collection');
+	};
+}
+
 var rebases = new Set();
 
 /**
@@ -268,20 +286,20 @@ export class Batch {
 	 * while block effects re-ran eagerly (see `eager_block_writes`)
 	 * @type {Map<(batch: Batch) => void, Map<Value, BatchValue> | null>}
 	 */
-	#commit_callbacks = new Map();
+	#commit_callbacks = EMPTY_MAP;
 
 	/**
 	 * If a fork is discarded, we need to destroy any effects that are no longer needed
 	 * (see `#commit_callbacks`)
 	 * @type {Map<(batch: Batch) => void, Map<Value, BatchValue> | null>}
 	 */
-	#discard_callbacks = new Map();
+	#discard_callbacks = EMPTY_MAP;
 
 	/**
 	 * Async effects that are currently in flight
 	 * @type {Map<Effect, number>}
 	 */
-	#pending = new Map();
+	#pending = EMPTY_MAP;
 
 	/**
 	 * Effects whose async work settled, waiting to be removed from `#pending`
@@ -304,7 +322,7 @@ export class Batch {
 	 * was deferred because it has pending work (see `#defer_effects`)
 	 * @type {Map<Effect, number>}
 	 */
-	#unprocessed = new Map();
+	#unprocessed = EMPTY_MAP;
 
 	/**
 	 * Effects that were scheduled in this batch but not yet 'resolved' into the
@@ -324,14 +342,14 @@ export class Batch {
 	 * is committed — we skip over these during `#process`
 	 * @type {Set<Effect>}
 	 */
-	#skipped_branches = new Set();
+	#skipped_branches = EMPTY_SET;
 
 	/**
 	 * Branches that this batch selected (see `unskip_effect`). A branch that is offscreen until
 	 * it is committed (see `EFFECT_OFFSCREEN`) only exists in the views of the batches that selected it
 	 * @type {Set<Effect>}
 	 */
-	#unskipped_branches = new Set();
+	#unskipped_branches = EMPTY_SET;
 
 	is_fork = false;
 
@@ -460,7 +478,10 @@ export class Batch {
 	 * @param {Effect} effect
 	 */
 	skip_effect(effect) {
-		this.#skipped_branches.add(effect);
+		(this.#skipped_branches === EMPTY_SET
+			? (this.#skipped_branches = new Set())
+			: this.#skipped_branches
+		).add(effect);
 		this.#unskipped_branches.delete(effect);
 	}
 
@@ -481,7 +502,10 @@ export class Batch {
 			this.revalidate_branch(effect);
 		}
 
-		this.#unskipped_branches.add(effect);
+		(this.#unskipped_branches === EMPTY_SET
+			? (this.#unskipped_branches = new Set())
+			: this.#unskipped_branches
+		).add(effect);
 	}
 
 	/**
@@ -492,7 +516,10 @@ export class Batch {
 	 * @param {Effect} effect
 	 */
 	unskip_new_effect(effect) {
-		this.#unskipped_branches.add(effect);
+		(this.#unskipped_branches === EMPTY_SET
+			? (this.#unskipped_branches = new Set())
+			: this.#unskipped_branches
+		).add(effect);
 	}
 
 	/**
@@ -591,7 +618,10 @@ export class Batch {
 				if (count <= 1) {
 					this.#pending.delete(effect);
 				} else {
-					this.#pending.set(effect, count - 1);
+					(this.#pending === EMPTY_MAP ? (this.#pending = new Map()) : this.#pending).set(
+						effect,
+						count - 1
+					);
 				}
 			}
 
@@ -975,7 +1005,10 @@ export class Batch {
 		// so this batch stays linked until the work is done, and receives the effects that a boundary defers until then
 		if (batch.#pending.size > 0) {
 			for (const [effect, count] of batch.#pending) {
-				this.#pending.set(effect, (this.#pending.get(effect) ?? 0) + count);
+				(this.#pending === EMPTY_MAP ? (this.#pending = new Map()) : this.#pending).set(
+					effect,
+					(this.#pending.get(effect) ?? 0) + count
+				);
 			}
 
 			batch.#pending.clear();
@@ -1013,7 +1046,10 @@ export class Batch {
 	 */
 	#add_dirty_effect(effect, status) {
 		if (status === DIRTY || this.#unprocessed.get(effect) !== DIRTY) {
-			this.#unprocessed.set(effect, status);
+			(this.#unprocessed === EMPTY_MAP ? (this.#unprocessed = new Map()) : this.#unprocessed).set(
+				effect,
+				status
+			);
 		}
 	}
 
@@ -1267,7 +1303,10 @@ export class Batch {
 		if (!async_mode_flag) return;
 
 		var count = this.#pending.get(effect) ?? 0;
-		this.#pending.set(effect, count + 1);
+		(this.#pending === EMPTY_MAP ? (this.#pending = new Map()) : this.#pending).set(
+			effect,
+			count + 1
+		);
 	}
 
 	/**
@@ -1292,12 +1331,18 @@ export class Batch {
 
 	/** @param {(batch: Batch) => void} fn */
 	oncommit(fn) {
-		this.#commit_callbacks.set(fn, eager_block_writes?.size ? eager_block_writes : null);
+		(this.#commit_callbacks === EMPTY_MAP
+			? (this.#commit_callbacks = new Map())
+			: this.#commit_callbacks
+		).set(fn, eager_block_writes?.size ? eager_block_writes : null);
 	}
 
 	/** @param {(batch: Batch) => void} fn */
 	ondiscard(fn) {
-		this.#discard_callbacks.set(fn, eager_block_writes?.size ? eager_block_writes : null);
+		(this.#discard_callbacks === EMPTY_MAP
+			? (this.#discard_callbacks = new Map())
+			: this.#discard_callbacks
+		).set(fn, eager_block_writes?.size ? eager_block_writes : null);
 	}
 
 	/**

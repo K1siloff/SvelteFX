@@ -11,7 +11,7 @@ Where the JavaScript of a SvelteFX page comes from, and what can be made smaller
 | kit     | 125.1 / 47.5 KB |           40 % |            40 % |                     11 % |       8 % |
 | phone   | 121.1 / 49.9 KB |           45 % |            26 % |                     11 % |      14 % |
 
-- **Svelte runtime** (41 to 55 KB minified, depending on the features a page uses): tree-shaken by the bundler, so a page without transitions or `{#await}` does not carry them. It is upstream's runtime unchanged in production; on the same application it is 15,304 bytes gzip against 15,392 for the npm release ([NUI benchmark](../../benchmarks/nui/results/latest.md)).
+- **Svelte runtime** (41 to 55 KB minified, depending on the features a page uses): tree-shaken by the bundler, so a page without transitions or `{#await}` does not carry them. It is upstream's runtime plus one allocation change in `Batch` ([decision 0005](../decisions/0005-lazy-batch-collections.md)); on the same application it is 14.9 kB gzip against 15.0 kB for the npm release ([NUI benchmark](../../benchmarks/nui/results/latest.md)).
 - **Kit**: only what a page imports. `minimal` imports nothing from it and carries nothing; `hud` takes 1.5 KB.
 - **Bridge**: the same 13.9 KB minified in every example. See below.
 - **Page code**: the components and modules of the page itself.
@@ -48,4 +48,4 @@ The helper references shrink further in the bundle: Rollup turns `import * as $`
 
 ## Compile-time optimisations
 
-SvelteFX's compiler output is identical to upstream's, and `scripts/compare-compiler.mjs` fails the push otherwise ([decision 0002](../decisions/0002-fivem-code-outside-the-core.md)). A compile-time optimisation is therefore proposed upstream rather than carried in the fork, unless it is specific to NUI. None of the measurements above points to a NUI-specific one: the runtime is shared with upstream byte for byte, and the generated code is dominated by the page's own logic.
+SvelteFX's compiler output is identical to upstream's, and `scripts/compare-compiler.mjs` fails the push otherwise ([decision 0002](../decisions/0002-fivem-code-outside-the-core.md)). A compile-time optimisation is therefore proposed upstream rather than carried in the fork, unless it is specific to NUI. None of the measurements above points to a NUI-specific one: the generated code is dominated by the page's own logic, which the compiler reproduces as written. The runtime-side gains found by profiling are in [runtime-profile.md](runtime-profile.md).

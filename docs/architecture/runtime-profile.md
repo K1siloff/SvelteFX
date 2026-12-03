@@ -21,7 +21,7 @@ FiveM delivers each `SendNUIMessage` as its own task. Every task that writes `$s
 In `hud-burst` (9,600 messages) the official Svelte app allocates 86 MB, of which `Map` constructors alone account for 24 MB, `#process_step` 10.5 MB and `ensure` 8.2 MB; `Batch`, `#process_step` and `#traverse` are among its five most expensive functions.
 
 - **What SvelteFX does today**: the bridge applies the messages of a frame together (`coalesce: 'frame'`, `bridge.store`) and `sveltefx.lua` sends a tick as one message, so there is one batch per frame instead of one per message: 18 MB allocated instead of 86 MB, 32 ms of JavaScript instead of 211.
-- **Proposed core change (not applied)**: create the collections that synchronous updates never touch on first use instead of in the constructor. It changes no behaviour and would help every Svelte app that receives events one task at a time. Per [decision 0002](../decisions/0002-fivem-code-outside-the-core.md) and the compiler/runtime identity checks, it belongs upstream: to be proposed to sveltejs/svelte with these measurements, then merged back. Measured by `profile.mjs` (allocated column of the official app) and `run.mjs` (`hud-stream`, `hud-burst`).
+- **Core change (applied, [decision 0005](../decisions/0005-lazy-batch-collections.md))**: six of those collections now start as a shared empty `Map` / `Set` and are created on first write. Same runtime before and after, Svelte app built with SvelteFX: allocations −15 % in `hud-stream`, −17 % in `hud-burst` and `hud-stack`, −14 % and −13 % in `inventory-patch` and `inventory-stack`, `Map` allocations almost halved, no change in `inventory-replace` and `open-close`. It changes no behaviour and would help every Svelte app that receives events one task at a time, so it is also to be proposed upstream.
 
 ## 2. Allocations: whole states assigned to deep `$state`
 
@@ -37,4 +37,4 @@ Guidance, in [docs/state.md](../state.md): use `bridge.sync` (or `reconcile`) fo
 
 ## Conclusion
 
-No runtime change is carried by the fork today: the measurable costs are either avoided by the bridge (scheduling, text writes, resent states) or inherent to the browser (style, layout). The one core improvement found (lazy batch collections) is generic, so it goes upstream first.
+The measurable costs are either avoided by the bridge (scheduling, text writes, resent states), reduced in the runtime itself (batch allocations, decision 0005), or inherent to the browser (style, layout).

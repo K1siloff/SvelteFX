@@ -90,4 +90,7 @@ Leaks therefore come from outside this tree: a listener on `window`, a timer, a 
 
 ## SvelteFX changes
 
-Only development builds differ: the DevTools hook in `dev/sveltefx-devtools.js`, called from `push`, `update_effect` and batch processing. See [instrumentation.md](instrumentation.md) and [../compatibility.md](../compatibility.md).
+- **Development builds**: the DevTools hook in `dev/sveltefx-devtools.js`, called from `push`, `update_effect` and batch processing. See [instrumentation.md](instrumentation.md).
+- **All builds**: batches share empty collections until they write to them, which cuts allocations when every message is its own task ([decision 0005](../decisions/0005-lazy-batch-collections.md), measured in [runtime-profile.md](runtime-profile.md)).
+
+Both are listed in [../compatibility.md](../compatibility.md).

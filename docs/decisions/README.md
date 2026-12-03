@@ -8,6 +8,7 @@ Each change to the forked core (`packages/svelte`) and each rule that shapes the
 | [0002](0002-fivem-code-outside-the-core.md)    | FiveM-specific code lives outside the core                       | accepted |
 | [0003](0003-development-only-devtools-hook.md) | DevTools reach runtime internals through a development-only hook | accepted |
 | [0004](0004-production-builds-are-checked.md)  | Production builds are checked for development instrumentation    | accepted |
+| [0005](0005-lazy-batch-collections.md)         | Batches share empty collections until they write to them         | accepted |
 
 ## Rules for changes that affect standard Svelte semantics
 
