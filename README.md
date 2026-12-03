@@ -852,7 +852,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Add animation and transition utilities.
 - [x] Add testing helpers.
 - [ ] Add starter templates.
-- [ ] Ensure optional packages are tree-shakeable.
+- [x] Ensure optional packages are tree-shakeable.
 - [ ] Document package boundaries and dependency rules.
 
 **Exit criteria:** developers can build a complete multi-screen NUI application using documented SvelteFX packages.

@@ -30,6 +30,9 @@ fi
 step "build"
 pnpm build
 
+step "tree-shaking and size budgets"
+node scripts/check-treeshake.mjs
+
 step "types"
 pnpm --filter "@sveltefx/*" check
 for example in kit minimal; do
