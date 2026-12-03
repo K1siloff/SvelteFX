@@ -112,6 +112,16 @@ export default defineConfig({
 				];
 			}),
 			{
+				// SvelteFX packages (FiveM bridge, Vite plugin, …). The forked compiler and
+				// runtime stay covered by the upstream suites above.
+				extends: true,
+				resolve: { alias: svelte_alias() },
+				test: {
+					name: { label: 'sveltefx', color: 'magenta' },
+					include: ['packages/*/test/**/*.test.ts']
+				}
+			},
+			{
 				extends: true,
 				// resolve `svelte` as if no `custom-renderer`/`browser` condition was set
 				resolve: { alias: svelte_alias(true) },

@@ -13,3 +13,6 @@ blockExoticSubdeps: true
 packages:
   - 'packages/*'
   - 'playgrounds/*'
+  - 'examples/*/web'
+  - 'benchmarks/nui'
+  - 'benchmarks/nui/apps/*'

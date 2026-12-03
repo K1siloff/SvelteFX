@@ -1,7 +1,7 @@
 {
   "name": "svelte-monorepo",
   "version": "0.0.1",
-  "description": "monorepo for svelte and friends",
+  "description": "SvelteFX: Svelte 5 fork and tooling for FiveM NUI",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sveltejs/svelte.git"
+    "url": "git+https://github.com/K1siloff/SvelteFX.git"
   },
   "scripts": {
     "build": "pnpm -r --filter=./packages/* build",
@@ -19,6 +19,9 @@
     "lint": "eslint && rsvelte format --check",
     "format": "rsvelte format",
     "test": "vitest run",
+    "test:lua": "python packages/fivem-bridge/test/lua/test_sveltefx.py",
+    "build:examples": "pnpm --filter sveltefx-example-minimal build",
+    "bench:nui": "pnpm --filter sveltefx-bench-nui bench",
     "profile:compiler": "node ./benchmarking/profile-compiler.js",
     "changeset:version": "changeset version && pnpm -r generate:version && git add --all",
     "changeset:publish": "changeset publish",

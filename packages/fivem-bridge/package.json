@@ -1,0 +1,38 @@
+{
+  "name": "@sveltefx/fivem-bridge",
+  "version": "0.1.0",
+  "description": "Typed, validated and observable communication between FiveM Lua scripts and a Svelte NUI page",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/K1siloff/SvelteFX.git",
+    "directory": "packages/fivem-bridge"
+  },
+  "keywords": [
+    "fivem",
+    "citizenfx",
+    "nui",
+    "svelte",
+    "sveltefx",
+    "gta5"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "lua",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json"
+  }
+}
