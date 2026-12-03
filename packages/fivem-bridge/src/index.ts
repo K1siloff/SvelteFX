@@ -13,6 +13,7 @@ export {
 	type EventName,
 	type EventPayload,
 	type NuiStore,
+	type OnOptions,
 	type StoreOptions,
 	type SyncHandle,
 	type SyncOptions,

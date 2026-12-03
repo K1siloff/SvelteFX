@@ -76,13 +76,15 @@ On the page:
 <p>{$player.job}: ${$player.money}</p>
 ```
 
-| API                                    | Use                                                                                                          |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `bridge.on(name, handler)`             | Call `handler(data)` for each message. Returns `off()`.                                                      |
-| `bridge.onAny(handler)`                | `handler(name, data)` for every message.                                                                     |
-| `bridge.once(name, { signal? })`       | Promise of the next payload.                                                                                 |
-| `bridge.store(name, initial, options)` | Svelte store (`$store`, `fromStore`). `mode: 'replace' \| 'merge'`, `coalesce: 'frame' \| 'none'`, `equals`. |
-| `bridge.sync(name, target, options)`   | Keeps a `$state` object or array equal to each payload, writing only what changed. See below.                |
+| API                                               | Use                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `bridge.on(name, handler)`                        | Call `handler(data)` for each message. Returns `off()`.                                                                   |
+| `bridge.on(name, handler, { coalesce: 'frame' })` | At most one call per frame, with the last payload: write HUD values straight into `$state`. `signal` removes the handler. |
+| `bridge.flush()`                                  | Applies now the updates waiting for the next frame.                                                                       |
+| `bridge.onAny(handler)`                           | `handler(name, data)` for every message.                                                                                  |
+| `bridge.once(name, { signal? })`                  | Promise of the next payload.                                                                                              |
+| `bridge.store(name, initial, options)`            | Svelte store (`$store`, `fromStore`). `mode: 'replace' \| 'merge'`, `coalesce: 'frame' \| 'none'`, `equals`.              |
+| `bridge.sync(name, target, options)`              | Keeps a `$state` object or array equal to each payload, writing only what changed. See below.                             |
 
 Messages whose `seq` is not greater than the last one received for that name are dropped: a late or duplicated message never overwrites newer state.
 
@@ -192,6 +194,22 @@ if (!bridge.inNui) {
 ```
 
 Emit simulated messages after mounting: like in the game, messages sent before a component listens are not replayed. The reserved `sfx:close` callback is answered automatically.
+
+## Testing
+
+```ts
+import { createTestBridge } from '@sveltefx/fivem-bridge/testing';
+
+const lua = createTestBridge<Contract>();
+lua.respond('bank:deposit', ({ amount }) => ({ balance: 100 + amount }));
+render(Bank, { props: { bridge: lua.bridge } });
+lua.emit('bank:open', { owner: 'Franklin' }); // or emitBatch, emitRaw
+lua.flush();
+expect(lua.callsTo('bank:deposit')).toEqual([{ amount: 50 }]);
+expect(lua.errors).toEqual([]);
+```
+
+A real bridge wired to an in-memory Lua side: calls go through `fetch` with the response envelope of `sveltefx.lua`, messages through `message` events, so validation, timeouts and the inspector behave as in the game. A call with no `respond` fails with HTTP 404, like a missing `RegisterNUICallback`.
 
 ## Inspector
 

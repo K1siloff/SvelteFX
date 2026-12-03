@@ -187,6 +187,70 @@ describe('handler lists', () => {
 	});
 });
 
+describe('on() options', () => {
+	it('delivers only the last payload of each frame with coalesce: frame', async () => {
+		const { bridge, send } = setup();
+		const values: number[] = [];
+		bridge.on('hud:health', (value) => values.push(value), { coalesce: 'frame' });
+		for (let i = 0; i < 60; i++) send({ action: 'hud:health', data: i });
+		expect(values).toEqual([]);
+		await new Promise((resolve) => setTimeout(resolve, 80));
+		expect(values).toEqual([59]);
+		send({ action: 'hud:health', data: 7 });
+		await new Promise((resolve) => setTimeout(resolve, 80));
+		expect(values).toEqual([59, 7]);
+	});
+
+	it('drops a pending frame value when unsubscribed or disposed', async () => {
+		const { bridge, send } = setup();
+		const handler = vi.fn();
+		const off = bridge.on('hud:health', handler, { coalesce: 'frame' });
+		send({ action: 'hud:health', data: 1 });
+		off();
+		const other = vi.fn();
+		bridge.on('hud:health', other, { coalesce: 'frame' });
+		send({ action: 'hud:health', data: 2 });
+		bridge.dispose();
+		await new Promise((resolve) => setTimeout(resolve, 80));
+		expect(handler).not.toHaveBeenCalled();
+		expect(other).not.toHaveBeenCalled();
+	});
+
+	it('reports errors thrown by a frame handler', async () => {
+		const { bridge, send, errors } = setup();
+		const after = vi.fn();
+		bridge.on(
+			'hud:health',
+			() => {
+				throw new Error('boom');
+			},
+			{ coalesce: 'frame' }
+		);
+		bridge.on('player:update', after, { coalesce: 'frame' });
+		send({ action: 'hud:health', data: 1 });
+		send({ action: 'player:update', data: { money: 1, job: 'taxi' } });
+		await new Promise((resolve) => setTimeout(resolve, 80));
+		expect(errors).toHaveLength(1);
+		expect(after).toHaveBeenCalledTimes(1);
+	});
+
+	it('removes the handler when the signal aborts', () => {
+		const { bridge, send } = setup();
+		const handler = vi.fn();
+		const controller = new AbortController();
+		bridge.on('hud:health', handler, { signal: controller.signal });
+		send({ action: 'hud:health', data: 1 });
+		controller.abort();
+		send({ action: 'hud:health', data: 2 });
+		expect(handler).toHaveBeenCalledTimes(1);
+
+		const late = vi.fn();
+		bridge.on('hud:health', late, { signal: controller.signal });
+		send({ action: 'hud:health', data: 3 });
+		expect(late).not.toHaveBeenCalled();
+	});
+});
+
 describe('validation', () => {
 	const is_number = (value: unknown): value is number => typeof value === 'number';
 

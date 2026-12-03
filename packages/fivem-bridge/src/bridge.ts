@@ -95,6 +95,17 @@ export interface BridgeOptions<C extends BridgeContract> {
 	fetch?: typeof fetch;
 }
 
+export interface OnOptions {
+	/**
+	 * `'none'` (default): the handler runs for every message.
+	 * `'frame'`: the handler runs at most once per frame, with the last payload of that frame.
+	 * Use it to write a HUD value straight into `$state` without a store.
+	 */
+	coalesce?: 'frame' | 'none';
+	/** Removes the handler when aborted. */
+	signal?: AbortSignal;
+}
+
 export interface CallOptions {
 	/** Overrides the bridge timeout for this call. `0` disables it. */
 	timeout?: number;
@@ -184,8 +195,19 @@ export interface Bridge<C extends BridgeContract = BridgeContract> {
 	readonly disposed: boolean;
 	readonly inspector: Inspector | null;
 
-	/** Listens to a Lua -> NUI message. Returns the unsubscribe function. */
-	on<K extends EventName<C>>(name: K, handler: (data: EventPayload<C, K>) => void): () => void;
+	/**
+	 * Listens to a Lua -> NUI message. Returns the unsubscribe function.
+	 *
+	 * ```svelte
+	 * let health = $state(100);
+	 * bridge.on('hud:health', (value) => (health = value), { coalesce: 'frame' });
+	 * ```
+	 */
+	on<K extends EventName<C>>(
+		name: K,
+		handler: (data: EventPayload<C, K>) => void,
+		options?: OnOptions
+	): () => void;
 	/** Listens to every message. */
 	onAny(handler: (name: string, data: unknown) => void): () => void;
 	/** Resolves with the next payload of `name`. */
@@ -245,6 +267,12 @@ export interface Bridge<C extends BridgeContract = BridgeContract> {
 		/** Delivers a message as if Lua had sent it. */
 		emit<K extends EventName<C>>(name: K, data: EventPayload<C, K>): void;
 	};
+
+	/**
+	 * Applies now every update waiting for the next frame (stores, `sync`, `on` with
+	 * `coalesce: 'frame'`). Useful in tests and right before reading the DOM.
+	 */
+	flush(): void;
 
 	/** Removes listeners, aborts pending calls and stops every store. */
 	dispose(): void;
@@ -422,6 +450,48 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 			const next = list.filter((e) => e !== entry);
 			if (next.length === 0) handlers.delete(name);
 			else handlers.set(name, next);
+		};
+	}
+
+	function listen(name: string, handler: Handler, listen_options: OnOptions = {}) {
+		const signal = listen_options.signal;
+		if (signal?.aborted) return () => {};
+		let off: () => void;
+		if (listen_options.coalesce === 'frame') {
+			let has_pending = false;
+			let pending_value: unknown;
+			const flush = () => {
+				if (!has_pending) return;
+				has_pending = false;
+				const value = pending_value;
+				pending_value = undefined;
+				try {
+					handler(value, name);
+				} catch (error) {
+					report(error, { kind: 'event-handler', name });
+				}
+			};
+			const off_handler = on(name, (data) => {
+				pending_value = data;
+				if (has_pending) return;
+				has_pending = true;
+				scheduler.schedule(flush);
+			});
+			off = () => {
+				off_handler();
+				scheduler.cancel(flush);
+				has_pending = false;
+				pending_value = undefined;
+			};
+		} else {
+			off = on(name, handler);
+		}
+		if (signal === undefined) return off;
+		const on_abort = () => off();
+		signal.addEventListener('abort', on_abort, { once: true });
+		return () => {
+			signal.removeEventListener('abort', on_abort);
+			off();
 		};
 	}
 
@@ -746,7 +816,7 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 		},
 		inspector,
 
-		on: on as Bridge<C>['on'],
+		on: listen as Bridge<C>['on'],
 
 		onAny(handler) {
 			const entry = { fn: handler, active: true };
@@ -799,6 +869,10 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 			emit(name, data) {
 				deliver(name, data, undefined);
 			}
+		},
+
+		flush() {
+			scheduler.flush();
 		},
 
 		dispose() {
