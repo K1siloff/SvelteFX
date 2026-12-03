@@ -22,7 +22,7 @@ importers:
         version: 0.5.2
       '@sveltejs/eslint-config':
         specifier: ^9.0.0
-        version: 9.0.0(@eslint/js@10.0.1(eslint@10.16.0))(@stylistic/eslint-plugin-js@1.8.0(eslint@10.16.0))(eslint-config-prettier@9.1.0(eslint@10.16.0))(eslint-plugin-n@17.24.0(eslint@10.16.0)(typescript@5.9.3))(eslint-plugin-svelte@3.24.1(eslint@10.16.0)(svelte@packages+svelte))(eslint@10.16.0)(typescript-eslint@8.74.0(eslint@10.16.0)(typescript@5.9.3))(typescript@5.9.3)
+        version: 9.0.0(@eslint/js@10.0.1(eslint@10.16.0))(@stylistic/eslint-plugin-js@1.8.0(eslint@10.16.0))(eslint-config-prettier@9.1.0(eslint@10.16.0))(eslint-plugin-n@17.24.0(eslint@10.16.0)(typescript@5.5.4))(eslint-plugin-svelte@3.24.1(eslint@10.16.0)(svelte@packages+svelte))(eslint@10.16.0)(typescript-eslint@8.74.0(eslint@10.16.0)(typescript@5.5.4))(typescript@5.5.4)
       '@types/node':
         specifier: ^20.11.5
         version: 20.19.43
@@ -52,10 +52,10 @@ importers:
         version: link:packages/svelte
       typescript:
         specifier: ^5.5.4
-        version: 5.9.3
+        version: 5.5.4
       typescript-eslint:
         specifier: ^8.56.0
-        version: 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+        version: 8.74.0(eslint@10.16.0)(typescript@5.5.4)
       v8-natives:
         specifier: ^1.2.5
         version: 1.2.5
@@ -142,7 +142,7 @@ importers:
         version: link:../../../packages/svelte
       typescript:
         specifier: ^5.5.4
-        version: 5.9.3
+        version: 5.5.4
       vite:
         specifier: ^7.3.5
         version: 7.3.8(@types/node@24.19.4)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.51.4)(yaml@2.9.1)
@@ -166,7 +166,7 @@ importers:
         version: link:../../../packages/svelte
       typescript:
         specifier: ^5.5.4
-        version: 5.9.3
+        version: 5.5.4
       vite:
         specifier: ^7.3.5
         version: 7.3.8(@types/node@24.19.4)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.51.4)(yaml@2.9.1)
@@ -187,7 +187,7 @@ importers:
         version: link:../../../packages/svelte
       typescript:
         specifier: ^5.5.4
-        version: 5.9.3
+        version: 5.5.4
       vite:
         specifier: ^7.3.5
         version: 7.3.8(@types/node@24.19.4)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.51.4)(yaml@2.9.1)
@@ -211,7 +211,7 @@ importers:
         version: link:../../../packages/svelte
       typescript:
         specifier: ^5.5.4
-        version: 5.9.3
+        version: 5.5.4
       vite:
         specifier: ^7.3.5
         version: 7.3.8(@types/node@24.19.4)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.51.4)(yaml@2.9.1)
@@ -313,7 +313,7 @@ importers:
         version: 2.11.41
       dts-buddy:
         specifier: ^0.5.5
-        version: 0.5.5(typescript@5.9.3)
+        version: 0.5.5(typescript@5.5.4)
       esbuild:
         specifier: ^0.28.1
         version: 0.28.2
@@ -328,7 +328,7 @@ importers:
         version: 0.2.17
       typescript:
         specifier: ^5.5.4
-        version: 5.9.3
+        version: 5.5.4
       vitest:
         specifier: ^4.1.11
         version: 4.1.12(@types/node@20.19.43)(@vitest/coverage-v8@4.1.12)(jsdom@25.0.1)(vite@7.3.8(@types/node@20.19.43)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.51.4)(yaml@2.9.1))
@@ -2276,6 +2276,11 @@ packages:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
+  typescript@5.5.4:
+    resolution: {integrity: sha512-Mtq29sKDAEYP7aljRgtPOpTvOfbwRWlS6dPRzwjdE+C0R4brX/GUyhHSecbHMFLNBLcJIPt9nl9yG5TZ1weH+Q==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   typescript@5.9.3:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
     engines: {node: '>=14.17'}
@@ -3023,17 +3028,17 @@ snapshots:
     dependencies:
       acorn: 8.19.0
 
-  '@sveltejs/eslint-config@9.0.0(@eslint/js@10.0.1(eslint@10.16.0))(@stylistic/eslint-plugin-js@1.8.0(eslint@10.16.0))(eslint-config-prettier@9.1.0(eslint@10.16.0))(eslint-plugin-n@17.24.0(eslint@10.16.0)(typescript@5.9.3))(eslint-plugin-svelte@3.24.1(eslint@10.16.0)(svelte@packages+svelte))(eslint@10.16.0)(typescript-eslint@8.74.0(eslint@10.16.0)(typescript@5.9.3))(typescript@5.9.3)':
+  '@sveltejs/eslint-config@9.0.0(@eslint/js@10.0.1(eslint@10.16.0))(@stylistic/eslint-plugin-js@1.8.0(eslint@10.16.0))(eslint-config-prettier@9.1.0(eslint@10.16.0))(eslint-plugin-n@17.24.0(eslint@10.16.0)(typescript@5.5.4))(eslint-plugin-svelte@3.24.1(eslint@10.16.0)(svelte@packages+svelte))(eslint@10.16.0)(typescript-eslint@8.74.0(eslint@10.16.0)(typescript@5.5.4))(typescript@5.5.4)':
     dependencies:
       '@eslint/js': 10.0.1(eslint@10.16.0)
       '@stylistic/eslint-plugin-js': 1.8.0(eslint@10.16.0)
       eslint: 10.16.0
       eslint-config-prettier: 9.1.0(eslint@10.16.0)
-      eslint-plugin-n: 17.24.0(eslint@10.16.0)(typescript@5.9.3)
+      eslint-plugin-n: 17.24.0(eslint@10.16.0)(typescript@5.5.4)
       eslint-plugin-svelte: 3.24.1(eslint@10.16.0)(svelte@packages+svelte)
       globals: 17.15.0
-      typescript: 5.9.3
-      typescript-eslint: 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      typescript: 5.5.4
+      typescript-eslint: 8.74.0(eslint@10.16.0)(typescript@5.5.4)
 
   '@sveltejs/load-config@0.2.3': {}
 
@@ -3105,42 +3110,42 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
-  '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)':
+  '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.5.4))(eslint@10.16.0)(typescript@5.5.4)':
     dependencies:
       '@eslint-community/regexpp': 4.12.4
-      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.5.4)
       '@typescript-eslint/scope-manager': 8.74.0
-      '@typescript-eslint/type-utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      '@typescript-eslint/type-utils': 8.74.0(eslint@10.16.0)(typescript@5.5.4)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.5.4)
       '@typescript-eslint/visitor-keys': 8.74.0
       eslint: 10.16.0
       ignore: 7.0.17
       natural-compare: 1.4.0
-      ts-api-utils: 2.5.0(typescript@5.9.3)
-      typescript: 5.9.3
+      ts-api-utils: 2.5.0(typescript@5.5.4)
+      typescript: 5.5.4
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3)':
+  '@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.5.4)':
     dependencies:
       '@typescript-eslint/scope-manager': 8.74.0
       '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
+      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.5.4)
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3
       eslint: 10.16.0
-      typescript: 5.9.3
+      typescript: 5.5.4
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/project-service@8.74.0(typescript@5.9.3)':
+  '@typescript-eslint/project-service@8.74.0(typescript@5.5.4)':
     dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@5.9.3)
+      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@5.5.4)
       '@typescript-eslint/types': 8.74.0
       debug: 4.4.3
-      typescript: 5.9.3
+      typescript: 5.5.4
     transitivePeerDependencies:
       - supports-color
 
@@ -3149,48 +3154,48 @@ snapshots:
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/visitor-keys': 8.74.0
 
-  '@typescript-eslint/tsconfig-utils@8.74.0(typescript@5.9.3)':
+  '@typescript-eslint/tsconfig-utils@8.74.0(typescript@5.5.4)':
     dependencies:
-      typescript: 5.9.3
+      typescript: 5.5.4
 
-  '@typescript-eslint/type-utils@8.74.0(eslint@10.16.0)(typescript@5.9.3)':
+  '@typescript-eslint/type-utils@8.74.0(eslint@10.16.0)(typescript@5.5.4)':
     dependencies:
       '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.5.4)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.5.4)
       debug: 4.4.3
       eslint: 10.16.0
-      ts-api-utils: 2.5.0(typescript@5.9.3)
-      typescript: 5.9.3
+      ts-api-utils: 2.5.0(typescript@5.5.4)
+      typescript: 5.5.4
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
 
   '@typescript-eslint/types@8.74.0': {}
 
-  '@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3)':
+  '@typescript-eslint/typescript-estree@8.74.0(typescript@5.5.4)':
     dependencies:
-      '@typescript-eslint/project-service': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@5.9.3)
+      '@typescript-eslint/project-service': 8.74.0(typescript@5.5.4)
+      '@typescript-eslint/tsconfig-utils': 8.74.0(typescript@5.5.4)
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3
       minimatch: 11.0.10
       semver: 7.8.6
       tinyglobby: 0.2.17
-      ts-api-utils: 2.5.0(typescript@5.9.3)
-      typescript: 5.9.3
+      ts-api-utils: 2.5.0(typescript@5.5.4)
+      typescript: 5.5.4
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.9.3)':
+  '@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.5.4)':
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       '@typescript-eslint/scope-manager': 8.74.0
       '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
+      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.5.4)
       eslint: 10.16.0
-      typescript: 5.9.3
+      typescript: 5.5.4
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
@@ -3406,7 +3411,7 @@ snapshots:
 
   devalue@6.0.4: {}
 
-  dts-buddy@0.5.5(typescript@5.9.3):
+  dts-buddy@0.5.5(typescript@5.5.4):
     dependencies:
       '@jridgewell/source-map': 0.3.11
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -3415,8 +3420,8 @@ snapshots:
       magic-string: 0.30.21
       sade: 1.8.1
       tinyglobby: 0.2.17
-      ts-api-utils: 1.4.3(typescript@5.9.3)
-      typescript: 5.9.3
+      ts-api-utils: 1.4.3(typescript@5.5.4)
+      typescript: 5.5.4
 
   dunder-proto@1.0.1:
     dependencies:
@@ -3501,7 +3506,7 @@ snapshots:
     dependencies:
       eslint: 10.16.0
 
-  eslint-plugin-n@17.24.0(eslint@10.16.0)(typescript@5.9.3):
+  eslint-plugin-n@17.24.0(eslint@10.16.0)(typescript@5.5.4):
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       enhanced-resolve: 5.27.1
@@ -3512,7 +3517,7 @@ snapshots:
       globrex: 0.1.2
       ignore: 5.3.2
       semver: 7.8.6
-      ts-declaration-location: 1.0.7(typescript@5.9.3)
+      ts-declaration-location: 1.0.7(typescript@5.5.4)
     transitivePeerDependencies:
       - typescript
 
@@ -4321,34 +4326,36 @@ snapshots:
     dependencies:
       regexparam: 3.0.0
 
-  ts-api-utils@1.4.3(typescript@5.9.3):
+  ts-api-utils@1.4.3(typescript@5.5.4):
     dependencies:
-      typescript: 5.9.3
+      typescript: 5.5.4
 
-  ts-api-utils@2.5.0(typescript@5.9.3):
+  ts-api-utils@2.5.0(typescript@5.5.4):
     dependencies:
-      typescript: 5.9.3
+      typescript: 5.5.4
 
-  ts-declaration-location@1.0.7(typescript@5.9.3):
+  ts-declaration-location@1.0.7(typescript@5.5.4):
     dependencies:
       picomatch: 4.0.7
-      typescript: 5.9.3
+      typescript: 5.5.4
 
   type-check@0.4.0:
     dependencies:
       prelude-ls: 1.2.1
 
-  typescript-eslint@8.74.0(eslint@10.16.0)(typescript@5.9.3):
+  typescript-eslint@8.74.0(eslint@10.16.0)(typescript@5.5.4):
     dependencies:
-      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)
-      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
-      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.5.4))(eslint@10.16.0)(typescript@5.5.4)
+      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.5.4)
+      '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.5.4)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.5.4)
       eslint: 10.16.0
-      typescript: 5.9.3
+      typescript: 5.5.4
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
+
+  typescript@5.5.4: {}
 
   typescript@5.9.3: {}
 

@@ -29,6 +29,12 @@ fi
 
 step "build"
 pnpm build
+# as in CI: the build must not change tracked files (generated types, docs)
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+	echo "ship: the build changed tracked files (regenerate and commit them):" >&2
+	git status --short --untracked-files=no >&2
+	exit 1
+fi
 
 step "package boundaries, tree-shaking and size budgets"
 node scripts/check-boundaries.mjs
