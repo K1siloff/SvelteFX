@@ -51,6 +51,20 @@ export {
 } from './devtools.js';
 export { focusTrap, focusableElements } from './focus.js';
 export {
+	currentMotion,
+	fadeFx,
+	flipFx,
+	motionDuration,
+	motionPreference,
+	popFx,
+	slideFx,
+	type FxParams,
+	type Motion,
+	type MotionPreference,
+	type PopFxParams,
+	type SlideFxParams
+} from './motion.js';
+export {
 	createRouter,
 	link,
 	type NavigateOptions,

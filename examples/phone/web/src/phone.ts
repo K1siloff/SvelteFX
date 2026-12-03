@@ -3,7 +3,9 @@ import {
 	createRouter,
 	createState,
 	kvpStorage,
-	nuiResource
+	motionPreference,
+	nuiResource,
+	type MotionPreference
 } from '@sveltefx/kit';
 import { bridge } from './bridge.js';
 
@@ -32,13 +34,20 @@ export const WALLPAPERS = {
 
 // Saved in the resource KVP (SvelteFX.enableStorage() in client.lua), with undo/redo.
 export const settings = createState(
-	{ wallpaper: 'dusk' as keyof typeof WALLPAPERS, clock24: true },
+	{
+		wallpaper: 'dusk' as keyof typeof WALLPAPERS,
+		clock24: true,
+		motion: 'system' as MotionPreference
+	},
 	{
 		name: 'phone-settings',
 		history: 20,
 		persist: { storage: kvpStorage(bridge), key: 'phone-settings', version: 1 }
 	}
 );
+
+// Dialogs, notifications and lists of the kit follow the player's animation setting.
+settings.subscribe((value) => motionPreference.set(value.motion));
 
 export const contacts = nuiResource(bridge, 'contacts:list', { staleTime: 60_000 });
 export const account = nuiResource(bridge, 'bank:account');

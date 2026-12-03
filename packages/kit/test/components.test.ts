@@ -7,7 +7,7 @@ import Dialog from '../src/components/Dialog.svelte';
 import Menu from '../src/components/Menu.svelte';
 import Notifications from '../src/components/Notifications.svelte';
 import Devtools from '../src/components/Devtools.svelte';
-import { createNotifications, createState } from '../src/index.js';
+import { createNotifications, createState, motionPreference } from '../src/index.js';
 
 // jsdom lacks what Chromium (and FiveM's CEF) provide for bind:clientHeight and transitions.
 globalThis.ResizeObserver ??= class {
@@ -25,6 +25,12 @@ Element.prototype.animate ??= function () {
 	};
 	queueMicrotask(() => animation.onfinish?.());
 	return animation as unknown as Animation;
+};
+Element.prototype.getAnimations ??= () => [];
+/** Lets the outros (finished in a microtask by the `animate` stub above) remove their elements. */
+const outros = async () => {
+	await new Promise((resolve) => setTimeout(resolve));
+	flushSync();
 };
 
 const mounted: Array<Record<string, unknown>> = [];
@@ -130,6 +136,11 @@ describe('Dialog', () => {
 		document.activeElement!.dispatchEvent(key('Escape'));
 		flushSync();
 		expect(onclose).toHaveBeenCalledTimes(1);
+		// while it fades out, the dialog takes no clicks and no focus
+		const leaving = root.querySelector('[role="dialog"]') as HTMLElement;
+		expect(leaving.hasAttribute('inert')).toBe(true);
+		expect((leaving.parentElement as HTMLElement).style.pointerEvents).toBe('none');
+		await outros();
 		expect(root.querySelector('[role="dialog"]')).toBeNull();
 		expect(document.activeElement).toBe(opener);
 		let open = true;
@@ -239,6 +250,34 @@ describe('Notifications', () => {
 		(items[0].querySelector('button') as HTMLButtonElement).click();
 		flushSync();
 		expect(notifications.current.map((n) => n.message)).toEqual(['No fuel']);
+	});
+
+	it('follows the motion preference when a notification leaves', async () => {
+		const notifications = createNotifications({ duration: 0 });
+		const { target } = render(Notifications, { notifications });
+		notifications.push({ message: 'One' });
+		notifications.push({ message: 'Two' });
+		flushSync();
+
+		// animations on: the notification fades out without taking the pointer, then goes
+		motionPreference.set('full');
+		notifications.dismiss(notifications.current[0].id);
+		flushSync();
+		const leaving = target.querySelector('.sfx-notification') as HTMLElement;
+		expect(leaving.textContent).toContain('One');
+		expect(leaving.hasAttribute('inert')).toBe(true);
+		await outros();
+		expect(target.querySelectorAll('.sfx-notification')).toHaveLength(1);
+
+		// animations off: it goes at once
+		motionPreference.set('none');
+		try {
+			notifications.dismiss(notifications.current[0].id);
+			flushSync();
+			expect(target.querySelectorAll('.sfx-notification')).toHaveLength(0);
+		} finally {
+			motionPreference.set('system');
+		}
 	});
 });
 

@@ -4,6 +4,7 @@
 
 	const history = settings.history;
 	const names = Object.keys(WALLPAPERS) as Array<keyof typeof WALLPAPERS>;
+	const MOTIONS = { system: 'System', full: 'On', reduced: 'Reduced', none: 'Off' } as const;
 </script>
 
 <section class="page">
@@ -34,6 +35,19 @@
 			onchange={(e) => settings.patch({ clock24: e.currentTarget.checked }, 'clock')}
 		/>
 		24-hour clock
+	</label>
+
+	<label class="row">
+		Animations
+		<select
+			value={$settings.motion}
+			onchange={(e) =>
+				settings.patch({ motion: e.currentTarget.value as keyof typeof MOTIONS }, 'animations')}
+		>
+			{#each Object.entries(MOTIONS) as [value, label] (value)}
+				<option {value}>{label}</option>
+			{/each}
+		</select>
 	</label>
 
 	<div class="row">
@@ -106,6 +120,19 @@
 		align-items: center;
 		gap: 8px;
 		margin: 10px 0;
+	}
+
+	.row select {
+		margin-left: auto;
+		padding: 6px 10px;
+		border: 0;
+		border-radius: 10px;
+		background: rgb(255 255 255 / 0.14);
+		color: inherit;
+	}
+
+	.row select option {
+		color: #111;
 	}
 
 	.row button {

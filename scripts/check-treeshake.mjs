@@ -33,6 +33,7 @@ const MARKERS = {
 	virtual: 'function virtualRange',
 	storage: 'function kvpStorage',
 	focus: 'function focusTrap',
+	motion: 'function currentMotion',
 	component_devtools: 'function installComponentDevtools'
 };
 
@@ -85,6 +86,12 @@ const CASES = [
 		code: `export { virtualRange } from ${JSON.stringify(KIT)};`,
 		has: ['virtual'],
 		budget: 400
+	},
+	{
+		name: 'kit: transitions',
+		code: `export { slideFx, popFx, fadeFx, flipFx, motionPreference } from ${JSON.stringify(KIT)};`,
+		has: ['motion'],
+		budget: 1000
 	},
 	{
 		name: 'kit: installComponentDevtools',

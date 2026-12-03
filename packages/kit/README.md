@@ -188,6 +188,33 @@ Components shows the live component tree with source files. Profiler records, pe
 
 The States tab lists the last 50 changes of each named state with the action that made them (`set`, `patch`, your own action names, `undo`, `load`...): **Restore** puts the state back to any of them (time travel), recorded as a new change so it can be undone. Production builds of the runtime never call the hook. The same data is available as stores (`componentTree`, `componentProfile`, `setProfiling`, `resetProfile`) to build your own overlay.
 
+## Motion: `slideFx`, `popFx`, `fadeFx`, `flipFx`
+
+Transitions that change only `opacity` and `transform`, which Chromium (and FiveM's CEF) animates on the compositor, without layout. They follow one player setting, `motionPreference`:
+
+| Value              | Effect                                                           |
+| ------------------ | ---------------------------------------------------------------- |
+| `system` (default) | `reduced` when the system asks for it (`prefers-reduced-motion`) |
+| `full`             | slides, scales and moves                                         |
+| `reduced`          | fades only, no movement                                          |
+| `none`             | no animation: the page changes at once                           |
+
+```svelte
+<script lang="ts">
+  import { slideFx, popFx, flipFx, motionPreference } from '@sveltefx/kit';
+
+  // e.g. from the player's settings, saved in the KVP with createState
+  motionPreference.set('reduced');
+</script>
+
+{#each items as item (item.id)}
+  <div in:slideFx={{ from: 'right' }} out:slideFx={{ from: 'right' }} animate:flipFx>…</div>
+{/each}
+<div in:popFx out:popFx={{ duration: 120 }}>…</div>
+```
+
+With `out:`, a leaving element gets `inert` and `pointer-events: none` at once: a dialog that fades out does not take the next click or the focus. `Dialog` and `Notifications` use these transitions. `motionDuration(ms)` gives `0` when animations are off, for `Tween` or your own code.
+
 ## Router: `createRouter` / `RouterView`
 
 ```svelte

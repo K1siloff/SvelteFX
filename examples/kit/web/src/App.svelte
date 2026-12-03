@@ -4,7 +4,9 @@
 		createNotifications,
 		createState,
 		kvpStorage,
-		nuiResource
+		motionPreference,
+		nuiResource,
+		type MotionPreference
 	} from '@sveltefx/kit';
 	import Dialog from '@sveltefx/kit/Dialog.svelte';
 	import KeepAlive from '@sveltefx/kit/KeepAlive.svelte';
@@ -37,7 +39,7 @@
 
 	// Saved in the resource KVP (SvelteFX.enableStorage() in client.lua), with undo/redo.
 	const settings = createState(
-		{ columns: 5, compact: false },
+		{ columns: 5, compact: false, motion: 'system' as MotionPreference },
 		{
 			name: 'settings',
 			history: 20,
@@ -45,6 +47,8 @@
 		}
 	);
 	const history = settings.history;
+	// Dialogs, notifications and lists of the kit follow the player's animation setting.
+	$effect(() => motionPreference.set($settings.motion));
 
 	// Both tabs stay mounted (KeepAlive): the shop keeps its selection while settings are open.
 	let tab = $state<'shop' | 'settings'>('shop');
@@ -192,6 +196,19 @@
 									onchange={(e) => settings.patch({ compact: e.currentTarget.checked })}
 								/>
 								Compact slots
+							</label>
+							<label>
+								Animations
+								<select
+									value={$settings.motion}
+									onchange={(e) =>
+										settings.patch({ motion: e.currentTarget.value as MotionPreference })}
+								>
+									<option value="system">System</option>
+									<option value="full">On</option>
+									<option value="reduced">Reduced</option>
+									<option value="none">Off</option>
+								</select>
 							</label>
 							<div class="row">
 								<button

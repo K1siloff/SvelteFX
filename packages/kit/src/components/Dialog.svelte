@@ -3,6 +3,8 @@
 	Keys are read on the window in the capture phase, so they are handled even when the focus left
 	the dialog (a button disabled while submitting). Escape is marked handled (preventDefault): the
 	NUI (`bridge.visibility()`) and menus ignore it. With nested dialogs only the top one reacts.
+	It fades and grows in, following the player's `motionPreference`; while it fades out it takes
+	no clicks.
 -->
 <script module lang="ts">
 	const open_dialogs: object[] = [];
@@ -11,6 +13,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { focusTrap, focusableElements } from '../focus.js';
+	import { fadeFx, popFx } from '../motion.js';
 
 	interface Props {
 		open?: boolean;
@@ -74,6 +77,8 @@
 	<div
 		class="sfx-dialog-backdrop"
 		role="presentation"
+		in:fadeFx
+		out:fadeFx={{ duration: 120 }}
 		onclick={(event) => {
 			if (closeOnBackdrop && event.target === event.currentTarget) close();
 		}}
@@ -87,6 +92,8 @@
 			tabindex="-1"
 			bind:this={panel}
 			use:focusTrap
+			in:popFx
+			out:popFx={{ duration: 120 }}
 		>
 			{#if title}<h2 class="sfx-dialog-title" id="{id}-title">{title}</h2>{/if}
 			{@render children?.()}

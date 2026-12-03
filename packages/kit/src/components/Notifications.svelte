@@ -1,10 +1,11 @@
 <!--
 	Renders a `createNotifications()` queue. Screen readers announce new notifications (polite for
 	info/success, assertive for warnings and errors). The pointer over a notification pauses its timer.
-	Icons: Lucide (ISC license), inlined.
+	Notifications slide in from their side and the others move to their new place, following the
+	player's `motionPreference`. Icons: Lucide (ISC license), inlined.
 -->
 <script lang="ts">
-	import { fly } from 'svelte/transition';
+	import { flipFx, slideFx, type SlideFxParams } from '../motion.js';
 	import type { Snippet } from 'svelte';
 	import type { Notification, Notifications, NotificationType } from '../notifications.js';
 
@@ -29,8 +30,16 @@
 		error: ['m15 9-6 6', 'm9 9 6 6']
 	};
 
-	const from_right = $derived(position.endsWith('right'));
-	const from_top = $derived(position.startsWith('top'));
+	const slide = $derived<SlideFxParams>({
+		from: position.endsWith('right')
+			? 'right'
+			: position.endsWith('left')
+				? 'left'
+				: position === 'top'
+					? 'top'
+					: 'bottom',
+		distance: position === 'top' || position === 'bottom' ? 16 : 24
+	});
 </script>
 
 <div class="sfx-notifications {position} {class_name}">
@@ -42,11 +51,9 @@
 			aria-live={urgent ? 'assertive' : 'polite'}
 			onpointerenter={() => notifications.pause(notification.id)}
 			onpointerleave={() => notifications.resume(notification.id)}
-			transition:fly={{
-				x: from_right ? 24 : position.endsWith('left') ? -24 : 0,
-				y: position === 'top' || position === 'bottom' ? (from_top ? -16 : 16) : 0,
-				duration: 180
-			}}
+			in:slideFx={slide}
+			out:slideFx={slide}
+			animate:flipFx
 		>
 			{#if item}
 				{@render item(notification, () => notifications.dismiss(notification.id))}
