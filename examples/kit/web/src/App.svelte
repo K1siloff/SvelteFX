@@ -7,6 +7,7 @@
 		nuiResource
 	} from '@sveltefx/kit';
 	import Dialog from '@sveltefx/kit/Dialog.svelte';
+	import KeepAlive from '@sveltefx/kit/KeepAlive.svelte';
 	import Menu from '@sveltefx/kit/Menu.svelte';
 	import Notifications from '@sveltefx/kit/Notifications.svelte';
 	import VirtualList from '@sveltefx/kit/VirtualList.svelte';
@@ -44,6 +45,9 @@
 		}
 	);
 	const history = settings.history;
+
+	// Both tabs stay mounted (KeepAlive): the shop keeps its selection while settings are open.
+	let tab = $state<'shop' | 'settings'>('shop');
 
 	let buying = $state<ShopItem | null>(null);
 	let menu_index = $state(0);
@@ -130,67 +134,89 @@
 				</button>
 			</section>
 
-			<section>
-				<h2><Icon name="cart" size={16} /> Shop</h2>
-				{#if $shop.data}
-					<Menu
-						items={$shop.data}
-						bind:selected={menu_index}
-						active={buying === null}
-						onselect={open_buy}
-					>
-						{#snippet item(entry, { selected })}
-							<span class="shop-item" class:selected>{entry.label}<span>{entry.price}$</span></span>
-						{/snippet}
-					</Menu>
-					<p class="hint">Arrows and Enter, or the mouse.</p>
-				{:else}
-					<p class="muted">Loading...</p>
-				{/if}
-			</section>
-
-			<section>
-				<h2><Icon name="sliders" size={16} /> Settings</h2>
-				<label>
-					Columns
-					<input
-						type="range"
-						min="3"
-						max="8"
-						value={$settings.columns}
-						oninput={(e) => settings.patch({ columns: e.currentTarget.valueAsNumber })}
-					/>
-					{$settings.columns}
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={$settings.compact}
-						onchange={(e) => settings.patch({ compact: e.currentTarget.checked })}
-					/>
-					Compact slots
-				</label>
-				<div class="row">
-					<button
-						type="button"
-						class="ghost"
-						aria-label="Undo"
-						disabled={$history.past === 0}
-						onclick={() => settings.undo()}
-					>
-						<Icon name="undo" size={14} />
-					</button>
-					<button
-						type="button"
-						class="ghost"
-						aria-label="Redo"
-						disabled={$history.future === 0}
-						onclick={() => settings.redo()}
-					>
-						<Icon name="redo" size={14} />
-					</button>
-				</div>
-			</section>
+			<div class="tabs" role="tablist" aria-label="Panels">
+				<button
+					type="button"
+					role="tab"
+					aria-selected={tab === 'shop'}
+					onclick={() => (tab = 'shop')}><Icon name="cart" size={14} /> Shop</button
+				>
+				<button
+					type="button"
+					role="tab"
+					aria-selected={tab === 'settings'}
+					onclick={() => (tab = 'settings')}><Icon name="sliders" size={14} /> Settings</button
+				>
+			</div>
+			<KeepAlive key={tab}>
+				{#snippet children(current)}
+					{#if current === 'shop'}
+						<section>
+							<h2><Icon name="cart" size={16} /> Shop</h2>
+							{#if $shop.data}
+								<Menu
+									items={$shop.data}
+									bind:selected={menu_index}
+									active={buying === null && tab === 'shop'}
+									onselect={open_buy}
+								>
+									{#snippet item(entry, { selected })}
+										<span class="shop-item" class:selected
+											>{entry.label}<span>{entry.price}$</span></span
+										>
+									{/snippet}
+								</Menu>
+								<p class="hint">Arrows and Enter, or the mouse.</p>
+							{:else}
+								<p class="muted">Loading...</p>
+							{/if}
+						</section>
+					{:else}
+						<section>
+							<h2><Icon name="sliders" size={16} /> Settings</h2>
+							<label>
+								Columns
+								<input
+									type="range"
+									min="3"
+									max="8"
+									value={$settings.columns}
+									oninput={(e) => settings.patch({ columns: e.currentTarget.valueAsNumber })}
+								/>
+								{$settings.columns}
+							</label>
+							<label>
+								<input
+									type="checkbox"
+									checked={$settings.compact}
+									onchange={(e) => settings.patch({ compact: e.currentTarget.checked })}
+								/>
+								Compact slots
+							</label>
+							<div class="row">
+								<button
+									type="button"
+									class="ghost"
+									aria-label="Undo"
+									disabled={$history.past === 0}
+									onclick={() => settings.undo()}
+								>
+									<Icon name="undo" size={14} />
+								</button>
+								<button
+									type="button"
+									class="ghost"
+									aria-label="Redo"
+									disabled={$history.future === 0}
+									onclick={() => settings.redo()}
+								>
+									<Icon name="redo" size={14} />
+								</button>
+							</div>
+						</section>
+					{/if}
+				{/snippet}
+			</KeepAlive>
 		</aside>
 	</main>
 {/if}
@@ -304,6 +330,25 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		color: #d4d4d8;
+	}
+
+	.tabs {
+		display: flex;
+		gap: 6px;
+	}
+
+	.tabs button {
+		flex: 1;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		background: rgb(255 255 255 / 0.06);
+		color: inherit;
+	}
+
+	.tabs button[aria-selected='true'] {
+		background: #2563eb;
 	}
 
 	aside {
