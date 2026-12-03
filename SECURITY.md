@@ -25,4 +25,4 @@ Before the first stable release, only the latest published version of each packa
 
 ## Dependencies
 
-The published packages have one runtime dependency tree: `svelte`'s, which is upstream's. `pnpm audit --prod` is checked before each release. The development tooling of the repository (linters, test runners, benchmark apps) is not shipped to users.
+The published packages have one runtime dependency tree: `svelte`'s, which is upstream's. `pnpm audit --prod` is checked before each release. The development tooling of the repository (linters, test runners, benchmark apps) is not shipped to users; it is kept on patched versions within its semver ranges. Known exception: `serialize-javascript` under `@rollup/plugin-terser`, which upstream uses to bundle the compiler from its own configuration (no untrusted input); its fix needs a new major version of the plugin, left to upstream.

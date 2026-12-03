@@ -924,7 +924,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Complete API documentation.
 - [ ] Publish installation and setup guides.
 - [ ] Publish example resources.
-- [ ] Audit dependencies.
+- [x] Audit dependencies.
 - [x] Review license and attribution requirements.
 - [x] Establish semantic versioning.
 - [x] Establish release and security processes.
@@ -938,7 +938,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** maintain the fork and evolve the platform sustainably.
 
-- [ ] Regularly integrate relevant upstream Svelte changes.
+- [x] Regularly integrate relevant upstream Svelte changes.
 - [x] Track upstream security fixes.
 - [ ] Maintain compiler and runtime compatibility tests.
 - [ ] Expand DevTools and profiling.

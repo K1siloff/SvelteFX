@@ -3,5 +3,5 @@
 # fixes merged after that release are included.
 repository: https://github.com/sveltejs/svelte
 branch: main
-commit: 9b9446f846dbf345c1a38b91b1cc9eb3dbd2a9f2
-package-version: 5.60.0
+commit: 5a759b41556454b9aef82dc5d4b35149cc9c12d2
+package-version: 5.60.1

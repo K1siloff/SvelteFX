@@ -1,105 +1,105 @@
 {
-	"commit": "9b9446f846dbf345c1a38b91b1cc9eb3dbd2a9f2",
+	"commit": "5a759b41556454b9aef82dc5d4b35149cc9c12d2",
 	"npm": "5.60.0",
 	"groups": [
 		{
 			"label": "upstream runtime-runes samples",
-			"files": 1840,
-			"skipped": 509,
+			"files": 1854,
+			"skipped": 514,
 			"modes": {
 				"production": {
-					"compared": 1331,
-					"identical": 1331,
+					"compared": 1340,
+					"identical": 1340,
 					"npm": {
-						"chars": 1164799,
-						"gzip": 130789,
+						"chars": 1174328,
+						"gzip": 132448,
 						"css": 548,
-						"ms": 845
+						"ms": 780
 					},
 					"upstream": {
-						"chars": 1163993,
-						"gzip": 130615,
+						"chars": 1174017,
+						"gzip": 132304,
 						"css": 548,
-						"ms": 853
+						"ms": 802
 					},
 					"sveltefx": {
-						"chars": 1163993,
-						"gzip": 130615,
+						"chars": 1174017,
+						"gzip": 132304,
 						"css": 548,
-						"ms": 829
+						"ms": 770
 					}
 				},
 				"development": {
-					"compared": 1331,
-					"identical": 1331,
+					"compared": 1340,
+					"identical": 1340,
 					"npm": {
-						"chars": 1782449,
-						"gzip": 182462,
+						"chars": 1796322,
+						"gzip": 184626,
 						"css": 548,
-						"ms": 647
+						"ms": 616
 					},
 					"upstream": {
-						"chars": 1781391,
-						"gzip": 182276,
+						"chars": 1795782,
+						"gzip": 184461,
 						"css": 548,
-						"ms": 686
+						"ms": 656
 					},
 					"sveltefx": {
-						"chars": 1781391,
-						"gzip": 182276,
+						"chars": 1795782,
+						"gzip": 184461,
 						"css": 548,
-						"ms": 653
+						"ms": 644
 					}
 				}
 			}
 		},
 		{
 			"label": "upstream runtime-legacy samples",
-			"files": 1658,
+			"files": 1659,
 			"skipped": 2,
 			"modes": {
 				"production": {
-					"compared": 1656,
-					"identical": 1656,
+					"compared": 1657,
+					"identical": 1657,
 					"npm": {
-						"chars": 1386112,
-						"gzip": 132933,
+						"chars": 1386484,
+						"gzip": 132974,
 						"css": 1195,
-						"ms": 601
+						"ms": 597
 					},
 					"upstream": {
-						"chars": 1386107,
-						"gzip": 132959,
+						"chars": 1386562,
+						"gzip": 133003,
 						"css": 1195,
-						"ms": 620
+						"ms": 607
 					},
 					"sveltefx": {
-						"chars": 1386107,
-						"gzip": 132959,
+						"chars": 1386562,
+						"gzip": 133003,
 						"css": 1195,
-						"ms": 604
+						"ms": 593
 					}
 				},
 				"development": {
-					"compared": 1656,
-					"identical": 1656,
+					"compared": 1657,
+					"identical": 1657,
 					"npm": {
-						"chars": 2088368,
-						"gzip": 183622,
-						"css": 1195,
-						"ms": 589
-					},
-					"upstream": {
-						"chars": 2088363,
-						"gzip": 183647,
-						"css": 1195,
-						"ms": 605
-					},
-					"sveltefx": {
-						"chars": 2088363,
-						"gzip": 183647,
+						"chars": 2089062,
+						"gzip": 183677,
 						"css": 1195,
 						"ms": 591
+					},
+					"upstream": {
+						"chars": 2089140,
+						"gzip": 183697,
+						"css": 1195,
+						"ms": 613
+					},
+					"sveltefx": {
+						"chars": 2089140,
+						"gzip": 183697,
+						"css": 1195,
+						"ms": 590
 					}
 				}
 			}
@@ -116,13 +116,13 @@
 						"chars": 24820,
 						"gzip": 4964,
 						"css": 0,
-						"ms": 11
+						"ms": 10
 					},
 					"upstream": {
 						"chars": 24820,
 						"gzip": 4964,
 						"css": 0,
-						"ms": 11
+						"ms": 10
 					},
 					"sveltefx": {
 						"chars": 24820,
@@ -150,7 +150,7 @@
 						"chars": 39746,
 						"gzip": 6936,
 						"css": 0,
-						"ms": 10
+						"ms": 9
 					}
 				}
 			}
@@ -166,20 +166,20 @@
 					"npm": {
 						"chars": 160154,
 						"gzip": 35784,
-						"css": 29633,
-						"ms": 115
+						"css": 29739,
+						"ms": 114
 					},
 					"upstream": {
 						"chars": 160154,
 						"gzip": 35784,
-						"css": 29633,
-						"ms": 107
+						"css": 29739,
+						"ms": 116
 					},
 					"sveltefx": {
 						"chars": 160154,
 						"gzip": 35784,
-						"css": 29633,
-						"ms": 105
+						"css": 29739,
+						"ms": 109
 					}
 				},
 				"development": {
@@ -188,20 +188,20 @@
 					"npm": {
 						"chars": 204561,
 						"gzip": 43578,
-						"css": 29633,
-						"ms": 94
+						"css": 29739,
+						"ms": 91
 					},
 					"upstream": {
 						"chars": 204561,
 						"gzip": 43578,
-						"css": 29633,
-						"ms": 100
+						"css": 29739,
+						"ms": 98
 					},
 					"sveltefx": {
 						"chars": 204561,
 						"gzip": 43578,
-						"css": 29633,
-						"ms": 97
+						"css": 29739,
+						"ms": 96
 					}
 				}
 			}
