@@ -49,7 +49,7 @@ export default [
 						'packages/*/scripts/*.mjs'
 					],
 					// config files of the SvelteFX examples and packages, outside any tsconfig
-					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16
+					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 32
 				},
 				tsconfigRootDir: import.meta.dirname
 			}
