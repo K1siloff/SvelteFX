@@ -251,6 +251,46 @@ describe('on() options', () => {
 	});
 });
 
+describe('lifecycle diagnostics', () => {
+	it('reports once when handlers for one message pile up', () => {
+		const contexts: unknown[] = [];
+		const messages: string[] = [];
+		const { bridge } = setup({
+			maxListeners: 3,
+			onError: (error, context) => {
+				contexts.push(context);
+				messages.push((error as Error).message);
+			}
+		});
+		for (let i = 0; i < 6; i++) bridge.on('hud:health', () => {});
+		bridge.on('player:update', () => {});
+		expect(contexts).toEqual([{ kind: 'lifecycle', name: 'hud:health' }]);
+		expect(messages[0]).toMatch(/^4 handlers for "hud:health"/);
+	});
+
+	it('does not report handlers that are removed', () => {
+		const { bridge, errors } = setup({ maxListeners: 3 });
+		for (let i = 0; i < 20; i++) bridge.on('hud:health', () => {})();
+		const controller = new AbortController();
+		for (let i = 0; i < 20; i++) {
+			bridge.on('hud:health', () => {}, { signal: controller.signal });
+			controller.abort();
+		}
+		expect(errors).toEqual([]);
+	});
+
+	it('can be turned off, and reports handlers added after dispose()', () => {
+		const contexts: unknown[] = [];
+		const { bridge } = setup({ maxListeners: 0, onError: (_, context) => contexts.push(context) });
+		for (let i = 0; i < 200; i++) bridge.on('hud:health', () => {});
+		expect(contexts).toEqual([]);
+		bridge.dispose();
+		bridge.on('hud:health', () => {});
+		bridge.on('hud:health', () => {});
+		expect(contexts).toEqual([{ kind: 'lifecycle', name: 'hud:health' }]);
+	});
+});
+
 describe('validation', () => {
 	const is_number = (value: unknown): value is number => typeof value === 'number';
 

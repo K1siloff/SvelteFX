@@ -62,7 +62,11 @@ export type CallbackResponse<
 > = CallbacksOf<C>[K]['response'];
 
 export interface ErrorContext {
-	kind: 'event-handler' | 'validation' | 'call' | 'ready';
+	/**
+	 * `'lifecycle'`: a likely mistake, reported once per name: too many handlers for one message
+	 * (see `maxListeners`), or a handler added after `dispose()`.
+	 */
+	kind: 'event-handler' | 'validation' | 'call' | 'ready' | 'lifecycle';
 	name: string;
 }
 
@@ -82,6 +86,12 @@ export interface BridgeOptions<C extends BridgeContract> {
 	};
 	/** Records traffic in `bridge.inspector`. Keep it off in production. */
 	inspect?: boolean | { limit?: number };
+	/**
+	 * Handlers for one message name above which a leak is reported (`kind: 'lifecycle'`): usually
+	 * a component that calls `on()` when it mounts and never removes the handler. Default `100`,
+	 * `0` turns the check off.
+	 */
+	maxListeners?: number;
 	/** Receives errors that cannot be thrown to a caller (handlers, invalid events). Default: `console.error`. */
 	onError?: (error: unknown, context: ErrorContext) => void;
 	/**
@@ -439,9 +449,32 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 	const listener = (event: Event) => dispatch((event as MessageEvent).data);
 	target?.addEventListener('message', listener);
 
+	const max_listeners = options.maxListeners ?? 100;
+	const reported_lifecycle = new Set<string>();
+	function report_lifecycle(name: string, message: string) {
+		if (reported_lifecycle.has(name)) return;
+		reported_lifecycle.add(name);
+		report(new NuiError(message, name), { kind: 'lifecycle', name });
+	}
+
 	function on(name: string, handler: Handler) {
 		const entry: Entry<Handler> = { fn: handler, active: true };
-		handlers.set(name, [...(handlers.get(name) ?? []), entry]);
+		if (disposed) {
+			report_lifecycle(
+				name,
+				`handler added for "${name}" after dispose(): it will never be called`
+			);
+		}
+		const list = [...(handlers.get(name) ?? []), entry];
+		handlers.set(name, list);
+		if (max_listeners > 0 && list.length > max_listeners) {
+			report_lifecycle(
+				name,
+				`${list.length} handlers for "${name}": a component probably adds one each time it ` +
+					`mounts without removing it. Call the function on() returns when it is destroyed ` +
+					`(return it from $effect or onMount), or pass { signal }.`
+			);
+		}
 		return () => {
 			if (!entry.active) return;
 			entry.active = false;

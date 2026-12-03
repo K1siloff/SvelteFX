@@ -67,7 +67,7 @@ What a FiveM NUI page gets without adding libraries:
 | Test helpers                                                 | `createTestBridge` (in-memory Lua side)      | `act()`, nothing for Lua                                            |
 | Concurrent rendering priorities                              | not covered                                  | `useTransition`, `useDeferredValue`                                 |
 
-Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md).
+Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md).
 
 ## Measured performance
 
@@ -767,14 +767,14 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Implement typed global stores.
 - [x] Implement derived selectors.
 - [x] Implement selective subscriptions.
-- [ ] Define state ownership and disposal rules.
+- [x] Define state ownership and disposal rules.
 - [x] Add middleware or instrumentation hooks.
 - [x] Add persistence adapters.
 - [x] Add state snapshots.
 - [x] Add state history.
 - [x] Investigate time-travel debugging.
 - [x] Add unit and integration tests.
-- [ ] Document state patterns and performance considerations.
+- [x] Document state patterns and performance considerations.
 
 **Exit criteria:** applications can manage local and shared state with predictable subscriptions and lifecycle behavior.
 
@@ -809,9 +809,9 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add state snapshots and history visualization.
 - [x] Build component update profiling.
 - [x] Add performance timelines.
-- [ ] Add diagnostics for common lifecycle problems.
+- [x] Add diagnostics for common lifecycle problems.
 - [x] Ensure production builds exclude unnecessary instrumentation.
-- [ ] Document browser and FiveM debugging workflows.
+- [x] Document browser and FiveM debugging workflows.
 
 **Exit criteria:** developers can inspect component state, reactive updates, events, and performance during development.
 
