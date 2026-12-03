@@ -1,0 +1,69 @@
+{
+  "name": "@sveltefx/kit",
+  "version": "0.1.0",
+  "description": "FiveM NUI toolkit for SvelteFX: async resources, persistent state with history, virtual lists, menus, dialogs, notifications, forms and an in-page DevTools panel",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "**/*.svelte"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/K1siloff/SvelteFX.git",
+    "directory": "packages/kit"
+  },
+  "keywords": [
+    "fivem",
+    "citizenfx",
+    "nui",
+    "svelte",
+    "sveltefx",
+    "gta5"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./VirtualList.svelte": {
+      "svelte": "./dist/components/VirtualList.svelte",
+      "default": "./dist/components/VirtualList.svelte"
+    },
+    "./Dialog.svelte": {
+      "svelte": "./dist/components/Dialog.svelte",
+      "default": "./dist/components/Dialog.svelte"
+    },
+    "./Menu.svelte": {
+      "svelte": "./dist/components/Menu.svelte",
+      "default": "./dist/components/Menu.svelte"
+    },
+    "./Notifications.svelte": {
+      "svelte": "./dist/components/Notifications.svelte",
+      "default": "./dist/components/Notifications.svelte"
+    },
+    "./Devtools.svelte": {
+      "svelte": "./dist/components/Devtools.svelte",
+      "default": "./dist/components/Devtools.svelte"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-components.mjs",
+    "check": "tsc -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@sveltefx/fivem-bridge": "workspace:^"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "svelte": "workspace:^",
+    "svelte-check": "^4.7.9"
+  }
+}

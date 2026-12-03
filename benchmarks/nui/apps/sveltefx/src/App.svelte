@@ -16,7 +16,11 @@
 	const visible = bridge.store('panel:visible', false);
 
 	const items = $state([]);
-	const inventory = bridge.sync('inventory:set', items, { key: 'slot', owned: true, coalesce: 'frame' });
+	const inventory = bridge.sync('inventory:set', items, {
+		key: 'slot',
+		owned: true,
+		coalesce: 'frame'
+	});
 	bridge.on('inventory:slot', (data) => inventory.patch([data.slot, 'count'], data.count));
 
 	onDestroy(() => bridge.dispose());

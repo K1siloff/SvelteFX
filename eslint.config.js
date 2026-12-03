@@ -45,8 +45,11 @@ export default [
 						'scripts/*.mjs',
 						'examples/*/web/*.js',
 						'examples/*/web/*.ts',
-						'examples/*/web/scripts/*.mjs'
-					]
+						'examples/*/web/scripts/*.mjs',
+						'packages/*/scripts/*.mjs'
+					],
+					// config files of the SvelteFX examples and packages, outside any tsconfig
+					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16
 				},
 				tsconfigRootDir: import.meta.dirname
 			}

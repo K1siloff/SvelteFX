@@ -1,0 +1,418 @@
+<!--
+	In-page DevTools for NUI pages: Lua messages, NUI callbacks with their round-trip time, errors,
+	and the states created with a `name` (value, undo/redo). Toggle with `toggleKey` (F2 by default).
+	Needs a bridge created with `inspect: true` for the traffic tabs.
+
+	Keep it out of production builds with a dynamic import:
+	{#if import.meta.env.DEV}
+		{#await import('@sveltefx/kit/Devtools.svelte') then { default: Devtools }}<Devtools {bridge} />{/await}
+	{/if}
+
+	Icons: Lucide (ISC license), inlined.
+-->
+<script lang="ts">
+	import type { Bridge, InspectorEntry } from '@sveltefx/fivem-bridge';
+	import { untrack } from 'svelte';
+	import { devtoolsStates } from '../devtools.js';
+
+	interface Props {
+		bridge?: Bridge<any>;
+		open?: boolean;
+		toggleKey?: string;
+		/** Entries listed per tab, newest first. */
+		limit?: number;
+	}
+
+	let { bridge, open = $bindable(false), toggleKey = 'F2', limit = 100 }: Props = $props();
+
+	type Tab = 'messages' | 'calls' | 'states';
+	let tab = $state<Tab>('messages');
+	let filter = $state('');
+	let paused = $state(false);
+	let entries = $state.raw<readonly InspectorEntry[]>([]);
+	let cleared_before = $state(0);
+	let values = $state.raw<Record<string, unknown>>({});
+	let histories = $state.raw<Record<string, { past: number; future: number }>>({});
+
+	const MESSAGE_KINDS = new Set(['event', 'dropped', 'invalid']);
+
+	$effect(() => {
+		const inspector = bridge?.inspector;
+		if (!inspector) return;
+		return inspector.subscribe((list) => {
+			if (!untrack(() => paused)) entries = list;
+		});
+	});
+
+	const states = $derived([...$devtoolsStates.values()]);
+
+	$effect(() => {
+		// Plain copies, so the effect does not depend on the `$state` it writes.
+		let current_values: Record<string, unknown> = {};
+		let current_histories: Record<string, { past: number; future: number }> = {};
+		const stops = states.flatMap((entry) => [
+			entry.store.subscribe((value) => {
+				current_values = { ...current_values, [entry.name]: value };
+				values = current_values;
+			}),
+			entry.history?.subscribe((value) => {
+				current_histories = { ...current_histories, [entry.name]: value };
+				histories = current_histories;
+			}) ?? (() => {})
+		]);
+		return () => stops.forEach((stop) => stop());
+	});
+
+	const visible = $derived.by(() => {
+		const needle = filter.trim().toLowerCase();
+		const result: InspectorEntry[] = [];
+		for (let i = entries.length - 1; i >= 0 && result.length < limit; i--) {
+			const entry = entries[i];
+			if (entry.id <= cleared_before) break;
+			if (MESSAGE_KINDS.has(entry.kind) !== (tab === 'messages')) continue;
+			if (needle && !entry.name.toLowerCase().includes(needle)) continue;
+			result.push(entry);
+		}
+		return result;
+	});
+
+	const stats = $derived.by(() => {
+		const recent = entries.filter((e) => e.id > cleared_before);
+		const last = recent.at(-1)?.time ?? 0;
+		const per_second = recent.filter((e) => e.kind === 'event' && last - e.time <= 1000).length;
+		const durations = recent
+			.filter((e) => e.kind === 'response' && e.duration !== undefined)
+			.map((e) => e.duration as number);
+		const average = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+		const problems = recent.filter((e) => e.kind === 'error' || e.kind === 'invalid').length;
+		return { per_second, average, problems };
+	});
+
+	function preview(value: unknown): string {
+		let text: string;
+		try {
+			text = JSON.stringify(value) ?? String(value);
+		} catch {
+			text = String(value);
+		}
+		return text.length > 160 ? `${text.slice(0, 157)}...` : text;
+	}
+
+	function pretty(value: unknown): string {
+		try {
+			return JSON.stringify(value, null, 2) ?? String(value);
+		} catch {
+			return String(value);
+		}
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== toggleKey || event.defaultPrevented) return;
+		event.preventDefault();
+		open = !open;
+	}
+</script>
+
+<svelte:window {onkeydown} />
+
+{#if open}
+	<section class="sfx-devtools" aria-label="SvelteFX DevTools">
+		<header>
+			<strong>SvelteFX DevTools</strong>
+			<span class="stat" title="Lua messages during the last second">{stats.per_second} msg/s</span>
+			<span class="stat" title="Average NUI callback round trip"
+				>{stats.average.toFixed(1)} ms/call</span
+			>
+			<span class="stat" class:bad={stats.problems > 0} title="Errors and invalid payloads"
+				>{stats.problems} errors</span
+			>
+			<span class="spacer"></span>
+			<button
+				type="button"
+				aria-label={paused ? 'Resume' : 'Pause'}
+				title={paused ? 'Resume' : 'Pause'}
+				onclick={() => (paused = !paused)}
+			>
+				{#if paused}
+					<svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></svg>
+				{:else}
+					<svg viewBox="0 0 24 24"
+						><rect x="14" y="4" width="4" height="16" rx="1" /><rect
+							x="6"
+							y="4"
+							width="4"
+							height="16"
+							rx="1"
+						/></svg
+					>
+				{/if}
+			</button>
+			<button
+				type="button"
+				aria-label="Clear"
+				title="Clear"
+				onclick={() => (cleared_before = entries.at(-1)?.id ?? 0)}
+			>
+				<svg viewBox="0 0 24 24"
+					><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path
+						d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"
+					/></svg
+				>
+			</button>
+			<button
+				type="button"
+				aria-label="Close"
+				title="Close ({toggleKey})"
+				onclick={() => (open = false)}
+			>
+				<svg viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+			</button>
+		</header>
+
+		<div class="tabs" role="tablist">
+			{#each [['messages', 'Messages'], ['calls', 'Calls'], ['states', 'States']] as [value, text] (value)}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={tab === value}
+					onclick={() => (tab = value as Tab)}>{text}</button
+				>
+			{/each}
+			{#if tab !== 'states'}
+				<input
+					type="search"
+					placeholder="Filter by name"
+					aria-label="Filter by name"
+					bind:value={filter}
+				/>
+			{/if}
+		</div>
+
+		<div class="body">
+			{#if tab === 'states'}
+				{#each states as entry (entry.name)}
+					<details open>
+						<summary>
+							<span class="name">{entry.name}</span>
+							{#if entry.undo && entry.redo}
+								{@const history = histories[entry.name] ?? { past: 0, future: 0 }}
+								<button
+									type="button"
+									aria-label="Undo"
+									title="Undo"
+									disabled={history.past === 0}
+									onclick={() => entry.undo?.()}
+								>
+									<svg viewBox="0 0 24 24"
+										><path d="M9 14 4 9l5-5" /><path
+											d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"
+										/></svg
+									>
+								</button>
+								<button
+									type="button"
+									aria-label="Redo"
+									title="Redo"
+									disabled={history.future === 0}
+									onclick={() => entry.redo?.()}
+								>
+									<svg viewBox="0 0 24 24"
+										><path d="m15 14 5-5-5-5" /><path
+											d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"
+										/></svg
+									>
+								</button>
+							{/if}
+						</summary>
+						<pre>{pretty(values[entry.name])}</pre>
+					</details>
+				{:else}
+					<p class="empty">
+						No state registered. Create one with <code>createState(value, &#123; name &#125;)</code
+						>.
+					</p>
+				{/each}
+			{:else if !bridge?.inspector}
+				<p class="empty">Create the bridge with <code>inspect: true</code> to see its traffic.</p>
+			{:else}
+				{#each visible as entry (entry.id)}
+					<details class="entry {entry.kind}">
+						<summary>
+							<span class="time">{(entry.time / 1000).toFixed(3)}s</span>
+							<span class="kind">{entry.kind}</span>
+							<span class="name">{entry.name}</span>
+							{#if entry.duration !== undefined}<span class="duration"
+									>{entry.duration.toFixed(1)} ms</span
+								>{/if}
+							{#if entry.seq !== undefined}<span class="seq">#{entry.seq}</span>{/if}
+							<span class="preview">{entry.error ?? preview(entry.payload)}</span>
+						</summary>
+						<pre>{entry.error ? `${entry.error}\n\n` : ''}{pretty(entry.payload)}</pre>
+					</details>
+				{:else}
+					<p class="empty">Nothing yet.</p>
+				{/each}
+			{/if}
+		</div>
+	</section>
+{/if}
+
+<style>
+	.sfx-devtools {
+		position: fixed;
+		right: 0.75rem;
+		bottom: 0.75rem;
+		width: min(44rem, calc(100vw - 1.5rem));
+		height: min(26rem, calc(100vh - 1.5rem));
+		display: flex;
+		flex-direction: column;
+		background: #0f1115f2;
+		color: #d7dae0;
+		font:
+			12px/1.4 ui-monospace,
+			SFMono-Regular,
+			Consolas,
+			monospace;
+		border: 1px solid #2a2f3a;
+		border-radius: 0.5rem;
+		box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.5);
+		z-index: 2147483000;
+	}
+
+	header,
+	.tabs {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.4rem 0.6rem;
+		border-bottom: 1px solid #2a2f3a;
+	}
+
+	.spacer {
+		flex: 1;
+	}
+
+	.stat {
+		padding: 0.05rem 0.4rem;
+		border-radius: 0.25rem;
+		background: #1c2029;
+	}
+
+	.stat.bad {
+		background: #4c1d1d;
+		color: #fca5a5;
+	}
+
+	button {
+		display: inline-grid;
+		place-items: center;
+		padding: 0.15rem 0.35rem;
+		border: 1px solid #2a2f3a;
+		border-radius: 0.25rem;
+		background: #1c2029;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	button:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	button[aria-selected='true'] {
+		background: #2563eb;
+		border-color: #2563eb;
+		color: #fff;
+	}
+
+	input {
+		margin-left: auto;
+		padding: 0.15rem 0.4rem;
+		border: 1px solid #2a2f3a;
+		border-radius: 0.25rem;
+		background: #0b0d11;
+		color: inherit;
+		font: inherit;
+	}
+
+	svg {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.body {
+		flex: 1;
+		overflow: auto;
+		padding: 0.25rem 0;
+	}
+
+	summary {
+		display: flex;
+		gap: 0.6rem;
+		align-items: center;
+		padding: 0.15rem 0.6rem;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	summary:hover {
+		background: #1a1e27;
+	}
+
+	.time,
+	.seq {
+		color: #7b8394;
+	}
+
+	.kind {
+		min-width: 4.5rem;
+		color: #60a5fa;
+	}
+
+	.dropped .kind {
+		color: #a1a1aa;
+	}
+
+	.invalid .kind,
+	.error .kind {
+		color: #f87171;
+	}
+
+	.response .kind {
+		color: #4ade80;
+	}
+
+	.name {
+		color: #f5f5f5;
+	}
+
+	.duration {
+		color: #fbbf24;
+	}
+
+	.preview {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		color: #9ca3af;
+	}
+
+	pre {
+		margin: 0.2rem 0.6rem 0.5rem 1.6rem;
+		padding: 0.4rem;
+		max-height: 14rem;
+		overflow: auto;
+		background: #0b0d11;
+		border-radius: 0.25rem;
+	}
+
+	.empty {
+		padding: 0.6rem;
+		color: #7b8394;
+	}
+</style>

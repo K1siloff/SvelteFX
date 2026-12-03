@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { compile } from './packages/svelte/src/compiler/index.js';
 
 const pkg = JSON.parse(fs.readFileSync('packages/svelte/package.json', 'utf8'));
 
@@ -53,6 +54,22 @@ function svelte_alias(force_server = false) {
 			}
 		}
 	];
+}
+
+/**
+ * Compiles `.svelte` components of the SvelteFX packages with the fork's own compiler, so their
+ * tests run the exact code users get. Only used by the `sveltefx` project.
+ * @returns {import('vite').Plugin}
+ */
+function sveltefx_components() {
+	return {
+		name: 'sveltefx:components',
+		transform(code, id) {
+			if (!id.endsWith('.svelte')) return;
+			const result = compile(code, { filename: id, generate: 'client', css: 'injected' });
+			return { code: result.js.code, map: result.js.map };
+		}
+	};
 }
 
 export default defineConfig({
@@ -115,7 +132,17 @@ export default defineConfig({
 				// SvelteFX packages (FiveM bridge, Vite plugin, …). The forked compiler and
 				// runtime stay covered by the upstream suites above.
 				extends: true,
-				resolve: { alias: svelte_alias() },
+				resolve: {
+					alias: [
+						...svelte_alias(),
+						// test against the sources, without needing a build first
+						{
+							find: /^@sveltefx\/fivem-bridge$/,
+							replacement: path.resolve('packages/fivem-bridge/src/index.ts')
+						}
+					]
+				},
+				plugins: [sveltefx_components()],
 				test: {
 					name: { label: 'sveltefx', color: 'magenta' },
 					include: ['packages/*/test/**/*.test.ts']

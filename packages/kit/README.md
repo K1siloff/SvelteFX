@@ -1,0 +1,163 @@
+# @sveltefx/kit
+
+What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge`](../fivem-bridge):
+
+| Need                             | Kit                                                                 | Built into Svelte 5 / React                   |
+| -------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| Data from a Lua callback         | `nuiResource`: states, cancellation, stale-answer protection, cache | hand-written `fetch` + flags                  |
+| Settings that survive cache wipe | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`   | `localStorage` (cleared with cache)           |
+| Undo / redo, snapshots           | `createState({ history })`                                          | none                                          |
+| 2000-slot inventory              | `VirtualList` (list or grid): only visible slots in the page        | none built in                                 |
+| Game-style menu                  | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items        | none                                          |
+| Confirm dialog                   | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI   | native `<dialog>`; Escape also closes the NUI |
+| Toasts from Lua                  | `createNotifications().listen(bridge, 'notify')` + `Notifications`  | none                                          |
+| Forms                            | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)    | none                                          |
+| Debugging inside the game        | `Devtools`: Lua messages, callbacks with timings, states, undo (F2) | browser DevTools only                         |
+
+Third-party libraries cover some of these for the web; none of them knows the Lua side (callbacks, KVP, NUI focus). Everything works in a browser too (bridge mocks), and nothing is in the bundle unless imported.
+
+```sh
+pnpm add @sveltefx/kit @sveltefx/fivem-bridge
+```
+
+`examples/kit` in the repository is a complete resource (inventory, shop, dialog, notifications, settings) using all of it.
+
+## Async data: `nuiResource` / `createResource`
+
+```svelte
+<script lang="ts">
+  import { nuiResource } from '@sveltefx/kit';
+  import { bridge } from './bridge';
+
+  const player = nuiResource(bridge, 'player:info', { staleTime: 10_000, retry: 1 });
+  player.load({ id: 3 });
+</script>
+
+{#if $player.status === 'loading'}Loading...
+{:else if $player.status === 'error'}{String($player.error)}
+{:else if $player.data}{$player.data.name}{/if}
+<button disabled={$player.loading} onclick={() => player.refresh()}>Refresh</button>
+```
+
+- `load(args)` cancels the previous load: a late answer for old arguments never replaces newer data. It never rejects; the outcome is in the state (`status`, `data`, `error`, `loading`, `updatedAt`).
+- Cache per arguments (50 entries, LRU, shareable with `createResourceCache`). With `staleTime`, fresh data is used without a request; stale data is shown at once and refreshed in the background.
+- Identical concurrent requests are shared; `preload(args)` warms the cache (hover, next page).
+- `cancel()`, `mutate(data)` (optimistic update), `invalidate(args?)`, `retry` / `retryDelay`, `keepPrevious`.
+- `createResource((args, signal) => ...)` works with any async function.
+
+## State: `createState`
+
+```ts
+import { createState, kvpStorage } from '@sveltefx/kit';
+
+export const settings = createState(
+  { volume: 5, hud: true },
+  {
+    name: 'settings', // shown in the DevTools panel
+    history: 20, // undo / redo
+    persist: { storage: kvpStorage(bridge), key: 'settings', version: 1 }
+  }
+);
+
+settings.patch({ volume: 8 });
+settings.undo();
+const volume = settings.select((s) => s.volume); // notifies only when the volume changes
+```
+
+A Svelte store (`$settings`, `fromStore`) usable from any module, with `set` / `update` / `patch`, `select(selector, equals?)`, `snapshot()` / `restore()`, `undo()` / `redo()` / `history`, `reset()`, `middleware` (transform or refuse a change), `ready` (persisted value loaded) and `dispose()`. Values are immutable: change them through the state.
+
+Storage adapters: `kvpStorage(bridge)` (needs `SvelteFX.enableStorage()` in the client script; falls back to `localStorage` in a browser), `localStorageAdapter()`, `memoryStorage()`, or any `{ get, set, remove }`. Saved data carries a `version`; `migrate(data, version)` converts older data, and restored objects are merged into the initial value so new fields keep their default.
+
+```lua
+-- client.lua
+SvelteFX.enableStorage()                 -- keys stored as "sfx:<key>", values up to 64 KiB
+SvelteFX.enableStorage({ prefix = "phone:", maxSize = 16384 })
+```
+
+## Components
+
+Import each from its own path; they are styled with CSS variables (`--sfx-surface`, `--sfx-text`, `--sfx-accent`, `--sfx-radius`...).
+
+### VirtualList
+
+```svelte
+<VirtualList items={slots} itemHeight={64} height={360} columns={5} gap={6} key={(s) => s.slot}>
+  {#snippet children(slot)}<Slot {slot} />{/snippet}
+</VirtualList>
+```
+
+Renders the visible rows plus `overscan`; `columns` makes a grid; `scrollToIndex(i, 'start' | 'nearest')` is exported. Without `key`, rows are reused while scrolling. `virtualRange()` exposes the computation for custom layouts.
+
+### Menu
+
+```svelte
+<Menu
+  items={shop}
+  title="Shop"
+  bind:selected
+  onselect={(item) => buy(item)}
+  onback={close}
+  active={!dialogOpen}
+/>
+```
+
+Keys are read on the window while `active`, so it works as soon as the NUI has focus. Keys typed in text fields and keys already handled (`preventDefault`) are ignored. `item` snippet for custom rows.
+
+### Dialog
+
+```svelte
+<Dialog bind:open title="Sell vehicle?" onclose={...}>
+  <p>...</p>
+  {#snippet actions()}<button onclick={sell}>Sell</button>{/snippet}
+</Dialog>
+```
+
+Focus moved inside and trapped (even if it was lost, e.g. a button disabled while submitting), returned on close. Escape closes the top dialog only and is marked handled, so `bridge.visibility()` does not close the whole NUI.
+
+### Notifications
+
+```ts
+const notifications = createNotifications({ max: 5, duration: 4000 });
+notifications.listen(bridge, 'notify'); // Lua: SvelteFX.send("notify", { message = "Saved", type = "success" })
+notifications.push({ message: 'Low fuel', type: 'warning', id: 'fuel' }); // same id replaces
+```
+
+`<Notifications {notifications} position="top-right" />` announces them to screen readers (`status` / `alert`), pauses the timer under the pointer, uses inline Lucide icons.
+
+### Devtools
+
+```svelte
+{#if import.meta.env.DEV}
+  {#await import('@sveltefx/kit/Devtools.svelte') then { default: Devtools }}
+    <Devtools {bridge} />
+  {/await}
+{/if}
+```
+
+F2 (`toggleKey`) opens it: Lua messages (including dropped and invalid ones), NUI callbacks with their round-trip time, errors, messages per second, and every named state with undo / redo. The bridge needs `inspect: true`. With the dynamic import above it is not in production builds.
+
+## Forms: `createForm`
+
+```svelte
+<script lang="ts">
+  const form = createForm({
+    initial: { amount: 0 },
+    validate: AmountSchema,
+    onSubmit: (v) => bridge.call('bank:deposit', v)
+  });
+</script>
+
+<form onsubmit={(e) => form.submit(e)}>
+  <input
+    type="number"
+    value={$form.values.amount}
+    oninput={(e) => form.set('amount', e.currentTarget.valueAsNumber)}
+    onblur={() => form.touch('amount')}
+  />
+  {#each $form.shown.amount ?? [] as message}<p>{message}</p>{/each}
+  <button disabled={$form.submitting}>Deposit</button>
+  {#if $form.submitError}<p>{($form.submitError as Error).message}</p>{/if}
+</form>
+```
+
+Validation with any Standard Schema or a function returning errors by path; `onSubmit` receives the schema's output. `shown` holds the errors of touched fields (all of them after a submit attempt). Paths: `'address.city'` or `['items', 0, 'count']`.

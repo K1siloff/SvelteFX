@@ -1,0 +1,273 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { createBridge } from '@sveltefx/fivem-bridge';
+import VirtualList from '../src/components/VirtualList.svelte';
+import Dialog from '../src/components/Dialog.svelte';
+import Menu from '../src/components/Menu.svelte';
+import Notifications from '../src/components/Notifications.svelte';
+import Devtools from '../src/components/Devtools.svelte';
+import { createNotifications, createState } from '../src/index.js';
+
+// jsdom lacks what Chromium (and FiveM's CEF) provide for bind:clientHeight and transitions.
+globalThis.ResizeObserver ??= class {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+} as unknown as typeof ResizeObserver;
+Element.prototype.animate ??= function () {
+	const animation = {
+		onfinish: null as null | (() => void),
+		cancel() {},
+		finish() {},
+		currentTime: 0,
+		playState: 'finished'
+	};
+	queueMicrotask(() => animation.onfinish?.());
+	return animation as unknown as Animation;
+};
+
+const mounted: Array<Record<string, unknown>> = [];
+function render<P extends Record<string, unknown>>(component: unknown, props: P) {
+	const target = document.createElement('div');
+	document.body.appendChild(target);
+	const instance = mount(component as never, { target, props }) as Record<string, unknown>;
+	mounted.push(instance);
+	flushSync();
+	return { target, instance };
+}
+
+afterEach(() => {
+	for (const instance of mounted.splice(0)) unmount(instance);
+	document.body.innerHTML = '';
+});
+
+const key = (key: string, init: KeyboardEventInit = {}) =>
+	new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+
+describe('VirtualList', () => {
+	const items = Array.from({ length: 5000 }, (_, i) => ({ slot: i, name: `Item ${i}` }));
+	const row = createRawSnippet((item: () => { name: string }, index: () => number) => ({
+		render: () => `<span data-index="${index()}">${item().name}</span>`
+	}));
+
+	it('renders only the rows in view and follows the scroll', () => {
+		const { target } = render(VirtualList, {
+			items,
+			itemHeight: 20,
+			height: 100,
+			overscan: 2,
+			children: row
+		});
+		const names = () => Array.from(target.querySelectorAll('span'), (s) => s.textContent);
+		expect(names()).toHaveLength(7);
+		expect(names()[0]).toBe('Item 0');
+
+		const viewport = target.querySelector('.sfx-virtual') as HTMLElement;
+		// jsdom has no layout: scrollTop is always 0 unless defined.
+		Object.defineProperty(viewport, 'scrollTop', { value: 2000, writable: true });
+		viewport.dispatchEvent(new Event('scroll'));
+		flushSync();
+		// Rows are reused: the raw test snippet is static HTML, so check the row positions.
+		const positions = () =>
+			Array.from(target.querySelectorAll('[role="listitem"]'), (r) =>
+				r.getAttribute('aria-posinset')
+			);
+		expect(positions()[0]).toBe('99');
+		expect(positions()).toHaveLength(9);
+		const rows = target.querySelector('[role="list"]') as HTMLElement;
+		expect(rows.style.paddingTop).toBe('1960px');
+		expect(target.querySelector('[role="listitem"]')?.getAttribute('aria-setsize')).toBe('5000');
+	});
+
+	it('scrollToIndex() brings an item into view; key keeps rows with their items', () => {
+		const { target, instance } = render(VirtualList, {
+			items,
+			itemHeight: 20,
+			height: 100,
+			overscan: 0,
+			key: (item: { slot: number }) => item.slot,
+			children: row
+		});
+		(instance.scrollToIndex as (i: number, a: string) => void)(1234, 'start');
+		flushSync();
+		expect(target.querySelector('span')?.textContent).toBe('Item 1234');
+	});
+});
+
+describe('Dialog', () => {
+	it('moves the focus in, traps Tab, closes on Escape without closing the NUI and gives the focus back', async () => {
+		const opener = document.createElement('button');
+		document.body.appendChild(opener);
+		opener.focus();
+
+		const target = new EventTarget();
+		const fetch = vi.fn();
+		const bridge = createBridge({ target, useMocks: true, fetch });
+		const visible = bridge.visibility({ initial: true });
+		const onclose = vi.fn();
+		const body = createRawSnippet(() => ({
+			render: () => '<div><button id="first">A</button><button id="last">B</button></div>'
+		}));
+		const { target: root } = render(Dialog, {
+			open: true,
+			title: 'Sell car?',
+			onclose,
+			children: body
+		});
+
+		const dialog = root.querySelector('[role="dialog"]') as HTMLElement;
+		expect(dialog.getAttribute('aria-modal')).toBe('true');
+		expect(dialog.getAttribute('aria-labelledby')).toBe(root.querySelector('h2')?.id);
+		expect(document.activeElement?.id).toBe('first');
+
+		(root.querySelector('#last') as HTMLElement).focus();
+		const tab = key('Tab');
+		document.activeElement!.dispatchEvent(tab);
+		expect(tab.defaultPrevented).toBe(true);
+		expect(document.activeElement?.id).toBe('first');
+
+		document.activeElement!.dispatchEvent(key('Escape'));
+		flushSync();
+		expect(onclose).toHaveBeenCalledTimes(1);
+		expect(root.querySelector('[role="dialog"]')).toBeNull();
+		expect(document.activeElement).toBe(opener);
+		let open = true;
+		visible.subscribe((value) => (open = value))();
+		expect(open).toBe(true);
+		bridge.dispose();
+	});
+
+	it('handles Escape and Tab when the focus left the dialog, and only for the top dialog', () => {
+		const target = new EventTarget();
+		const bridge = createBridge({ target, useMocks: true, fetch: vi.fn() });
+		const visible = bridge.visibility({ initial: true });
+		const outer_close = vi.fn();
+		const inner_close = vi.fn();
+		const body = createRawSnippet(() => ({
+			render: () => '<div><button class="in">A</button></div>'
+		}));
+		render(Dialog, { open: true, label: 'Outer', onclose: outer_close, children: body });
+		const { target: inner } = render(Dialog, {
+			open: true,
+			label: 'Inner',
+			onclose: inner_close,
+			children: body
+		});
+
+		(document.activeElement as HTMLElement).blur(); // e.g. a button disabled while submitting
+		const tab = key('Tab');
+		document.body.dispatchEvent(tab);
+		expect(tab.defaultPrevented).toBe(true);
+		expect(inner.contains(document.activeElement)).toBe(true);
+
+		(document.activeElement as HTMLElement).blur();
+		document.body.dispatchEvent(key('Escape'));
+		flushSync();
+		expect(inner_close).toHaveBeenCalledTimes(1);
+		expect(outer_close).not.toHaveBeenCalled();
+		document.body.dispatchEvent(key('Escape'));
+		flushSync();
+		expect(outer_close).toHaveBeenCalledTimes(1);
+		let open = false;
+		visible.subscribe((value) => (open = value))();
+		expect(open).toBe(true);
+		bridge.dispose();
+	});
+});
+
+describe('Menu', () => {
+	const items = [
+		{ id: 'buy', label: 'Buy' },
+		{ id: 'sell', label: 'Sell', disabled: true },
+		{ id: 'rent', label: 'Rent', description: '1 day' },
+		{ id: 'leave', label: 'Leave' }
+	];
+
+	it('moves with the keyboard, skips disabled items, wraps and selects', () => {
+		const onselect = vi.fn();
+		const onback = vi.fn();
+		const { target } = render(Menu, { items, title: 'Dealer', onselect, onback });
+		const selected = () => target.querySelector('.selected .sfx-menu-label')?.textContent;
+		expect(selected()).toBe('Buy');
+		window.dispatchEvent(key('ArrowDown'));
+		flushSync();
+		expect(selected()).toBe('Rent');
+		expect(target.querySelector('.selected .sfx-menu-description')?.textContent).toBe('1 day');
+		window.dispatchEvent(key('ArrowDown'));
+		window.dispatchEvent(key('ArrowDown'));
+		flushSync();
+		expect(selected()).toBe('Buy');
+		window.dispatchEvent(key('ArrowUp'));
+		flushSync();
+		expect(selected()).toBe('Leave');
+		window.dispatchEvent(key('Enter'));
+		window.dispatchEvent(key('Backspace'));
+		expect(onselect).toHaveBeenCalledWith(items[3], 3);
+		expect(onback).toHaveBeenCalledTimes(1);
+		expect(target.querySelector('[role="menu"]')?.getAttribute('aria-activedescendant')).toMatch(
+			/-3$/
+		);
+	});
+
+	it('ignores keys typed in a text field and keys already handled', () => {
+		const onselect = vi.fn();
+		render(Menu, { items, onselect });
+		const input = document.createElement('input');
+		document.body.appendChild(input);
+		input.dispatchEvent(key('Enter'));
+		const handled = key('Enter');
+		handled.preventDefault();
+		window.dispatchEvent(handled);
+		expect(onselect).not.toHaveBeenCalled();
+	});
+});
+
+describe('Notifications', () => {
+	it('renders the queue with roles, icons and a dismiss button', () => {
+		const notifications = createNotifications({ duration: 0 });
+		const { target } = render(Notifications, { notifications });
+		notifications.push({ message: 'Saved', type: 'success' });
+		notifications.push({ message: 'No fuel', type: 'error', title: 'Vehicle' });
+		flushSync();
+		const items = target.querySelectorAll('.sfx-notification');
+		expect(items).toHaveLength(2);
+		expect(items[0].getAttribute('role')).toBe('status');
+		expect(items[1].getAttribute('role')).toBe('alert');
+		expect(items[1].querySelector('strong')?.textContent).toBe('Vehicle');
+		expect(items[0].querySelector('svg path')).not.toBeNull();
+		(items[0].querySelector('button') as HTMLButtonElement).click();
+		flushSync();
+		expect(notifications.current.map((n) => n.message)).toEqual(['No fuel']);
+	});
+});
+
+describe('Devtools', () => {
+	it('toggles with its key and shows bridge traffic and named states', () => {
+		const target = new EventTarget();
+		const bridge = createBridge({ target, inspect: true });
+		const state = createState({ cash: 10 }, { name: 'wallet', history: 5 });
+		const { target: root } = render(Devtools, { bridge });
+		expect(root.querySelector('.sfx-devtools')).toBeNull();
+
+		window.dispatchEvent(key('F2'));
+		flushSync();
+		target.dispatchEvent(new MessageEvent('message', { data: { action: 'hud:speed', data: 88 } }));
+		flushSync();
+		expect(root.querySelector('.entry .name')?.textContent).toBe('hud:speed');
+		expect(root.querySelector('.entry .preview')?.textContent).toBe('88');
+		expect(root.textContent).toContain('1 msg/s');
+
+		(root.querySelectorAll('[role="tab"]')[2] as HTMLButtonElement).click();
+		flushSync();
+		expect(root.querySelector('pre')?.textContent).toContain('"cash": 10');
+		state.set({ cash: 25 });
+		flushSync();
+		expect(root.querySelector('pre')?.textContent).toContain('"cash": 25');
+		(root.querySelector('[aria-label="Undo"]') as HTMLButtonElement).click();
+		flushSync();
+		expect(state.current).toEqual({ cash: 10 });
+		void state.dispose();
+		bridge.dispose();
+	});
+});
