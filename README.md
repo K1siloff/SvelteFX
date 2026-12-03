@@ -14,15 +14,15 @@ The goal is to preserve what makes Svelte powerful—compiled components, fine-g
 
 ## What works today
 
-| Package                                           | What it gives you                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`packages/svelte`](packages/svelte)              | The Svelte 5 compiler and runtime, forked at the upstream commit recorded in [`UPSTREAM`](UPSTREAM). Identical to upstream for now, and verified by the complete upstream test suite.                                                                                                                    |
-| [`@sveltefx/fivem-bridge`](packages/fivem-bridge) | Typed Lua ⇄ NUI communication: events, callbacks with timeouts and cancellation, runtime validation, per-frame stores, `sync` for states Lua resends whole, visibility and focus, page-ready handshake, browser mocks, inspector. Its Lua 5.5 half is `lua/sveltefx.lua`.                                |
-| [`@sveltefx/kit`](packages/kit)                   | NUI toolkit on top of the bridge: async data from Lua callbacks (cancellation, cache, stale-answer protection), state with selectors, undo/redo and persistence in the resource KVP, virtual list/grid, keyboard menu, dialog, notifications, forms with Standard Schema, and an in-page DevTools panel. |
-| [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                                                    |
-| [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                                                          |
-| [`examples/kit`](examples/kit)                    | A complete resource using the kit: 2000-slot inventory, shop menu, purchase dialog, notifications from Lua, settings in the KVP, DevTools.                                                                                                                                                               |
-| [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                                               |
+| Package                                           | What it gives you                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/svelte`](packages/svelte)              | The Svelte 5 compiler and runtime, forked at the upstream commit recorded in [`UPSTREAM`](UPSTREAM) and verified by the complete upstream test suite. One addition so far: a development-only hook that feeds the component tree and profiler of the DevTools ([`docs/compatibility.md`](docs/compatibility.md)); production output is unchanged.                                                                             |
+| [`@sveltefx/fivem-bridge`](packages/fivem-bridge) | Typed Lua ⇄ NUI communication: events (optionally applied once per frame), callbacks with timeouts and cancellation, runtime validation, per-frame stores, `sync` for states Lua resends whole, visibility and focus, page-ready handshake, browser mocks, inspector, and `createTestBridge` for tests. Its Lua 5.5 half is `lua/sveltefx.lua`.                                                                               |
+| [`@sveltefx/kit`](packages/kit)                   | NUI toolkit on top of the bridge: async data from Lua callbacks (cancellation, cache, stale-answer protection, optimistic updates), state with selectors, undo/redo and persistence in the resource KVP, typed router with guards and lazy pages, `KeepAlive`, `Portal`, virtual list/grid, keyboard menu, dialog, notifications, forms with Standard Schema, and an in-page DevTools panel with component tree and profiler. |
+| [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                                                                                                                                                                         |
+| [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                                                                                                                                                                               |
+| [`examples/kit`](examples/kit)                    | A complete resource using the kit: 2000-slot inventory, shop menu and settings in `KeepAlive` tabs, purchase dialog, notifications from Lua, settings in the KVP, DevTools with component tree and profiler.                                                                                                                                                                                                                  |
+| [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                                                                                                                                                                    |
 
 ```lua
 -- client.lua (Lua 5.5)
@@ -42,6 +42,29 @@ SvelteFX.queue("hud:speed", speed) -- batched: one message per tick
 
 <p>{$speed} km/h</p>
 ```
+
+### Compared with React
+
+What a FiveM NUI page gets without adding libraries:
+
+|                                                              | SvelteFX                                     | React 19                                                            |
+| ------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------- |
+| Lua ⇄ page messages and callbacks, typed and validated       | bridge                                       | none                                                                |
+| Updates applied at most once per frame                       | bridge (`coalesce: 'frame'`, stores, `sync`) | automatic batching, no per-frame limit                              |
+| Async data with cancellation, cache, stale-answer protection | `nuiResource` / `createResource`             | `use()` + Suspense, no cache or cancellation                        |
+| Optimistic updates                                           | `resource.optimistic`                        | `useOptimistic`                                                     |
+| Global state, selectors, undo/redo, persistence              | `createState` (KVP, survives cache wipes)    | context / `useSyncExternalStore`, no history or persistence         |
+| Routing with typed paths, guards, lazy pages                 | `createRouter` + `RouterView`                | none                                                                |
+| Keep hidden screens mounted                                  | `KeepAlive`, `RouterView keep`               | `<Activity>` (also pauses effects)                                  |
+| Portals                                                      | `Portal`                                     | `createPortal`                                                      |
+| Forms with schema validation                                 | `createForm` (Standard Schema)               | form actions, no schema validation                                  |
+| Transitions and animations                                   | Svelte built-ins                             | none stable (`<ViewTransition>` is experimental)                    |
+| Scoped CSS                                                   | Svelte built-in                              | none                                                                |
+| Error boundaries                                             | `<svelte:boundary>`                          | class components                                                    |
+| Virtual list, game menu, dialog, notifications               | kit                                          | none                                                                |
+| Component tree and profiler                                  | in-page DevTools (works inside FiveM)        | browser extension (not in NUI), or the standalone app over a socket |
+| Test helpers                                                 | `createTestBridge` (in-memory Lua side)      | `act()`, nothing for Lua                                            |
+| Concurrent rendering priorities                              | not covered                                  | `useTransition`, `useDeferredValue`                                 |
 
 Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md).
 
@@ -776,14 +799,14 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** make SvelteFX inspectable and debuggable.
 
-- [ ] Define the DevTools protocol.
-- [ ] Expose development-only component metadata.
-- [ ] Build component hierarchy inspection.
+- [x] Define the DevTools protocol.
+- [x] Expose development-only component metadata.
+- [x] Build component hierarchy inspection.
 - [x] Build state inspection.
 - [ ] Build reactive dependency inspection.
 - [x] Build event inspection.
 - [ ] Add state snapshots and history visualization.
-- [ ] Build component update profiling.
+- [x] Build component update profiling.
 - [ ] Add performance timelines.
 - [ ] Add diagnostics for common lifecycle problems.
 - [x] Ensure production builds exclude unnecessary instrumentation.
@@ -818,8 +841,8 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** provide the common application capabilities expected from a mature framework.
 
-- [ ] Implement optional routing.
-- [ ] Implement typed route definitions.
+- [x] Implement optional routing.
+- [x] Implement typed route definitions.
 - [x] Implement form state management.
 - [x] Implement validation adapters.
 - [x] Add accessibility-focused UI primitives.
@@ -827,7 +850,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add notification and menu primitives.
 - [x] Add virtualized list utilities.
 - [ ] Add animation and transition utilities.
-- [ ] Add testing helpers.
+- [x] Add testing helpers.
 - [ ] Add starter templates.
 - [ ] Ensure optional packages are tree-shakeable.
 - [ ] Document package boundaries and dependency rules.
@@ -839,7 +862,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 **Objective:** validate the framework with realistic FiveM workloads.
 
 - [ ] Build a representative HUD example.
-- [ ] Build an inventory example.
+- [x] Build an inventory example.
 - [ ] Build a smartphone example.
 - [ ] Build a banking or dashboard example.
 - [x] Test high-frequency state updates.
