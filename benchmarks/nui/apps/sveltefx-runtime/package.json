@@ -1,0 +1,11 @@
+{
+  "name": "sveltefx-bench-app-sveltefx-runtime",
+  "private": true,
+  "type": "module",
+  "description": "The official Svelte app of this benchmark, unchanged (plain message listener, no bridge), built with the SvelteFX compiler and runtime: what the fork alone changes",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.0",
+    "svelte": "workspace:*",
+    "vite": "^7.3.5"
+  }
+}

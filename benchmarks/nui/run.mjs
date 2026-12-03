@@ -20,8 +20,15 @@ import { build } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUNS = Number(process.env.BENCH_RUNS ?? 7);
-const APPS = ['sveltefx', 'svelte', 'react'];
-const LABELS = { sveltefx: 'SvelteFX', svelte: 'Svelte 5.60.0', react: 'React 19.3.1' };
+// sveltefx-runtime: the Svelte app unchanged (plain listener, no bridge) built with the SvelteFX
+// compiler and runtime, to show what the fork alone changes.
+const APPS = ['sveltefx', 'sveltefx-runtime', 'svelte', 'react'];
+const LABELS = {
+	sveltefx: 'SvelteFX',
+	'sveltefx-runtime': 'SvelteFX runtime only',
+	svelte: 'Svelte 5.60.0',
+	react: 'React 19.3.1'
+};
 
 // Scenarios where each app receives what its own Lua side sends (SvelteFX batches per tick).
 const STACK_SCENARIOS = new Set(['hud-stack', 'inventory-stack']);
@@ -409,6 +416,12 @@ function markdown({ env, sizes, results, startup }) {
 	}
 
 	lines.push('## Startup and bundle', '');
+	lines.push(
+		'"SvelteFX runtime only" is the Svelte app of this benchmark, file for file (its own message',
+		'listener, no bridge), built with the SvelteFX compiler and runtime. "SvelteFX" adds',
+		'@sveltefx/fivem-bridge: frame coalescing, inventory diffing, Lua batches.',
+		''
+	);
 	lines.push(
 		'| | Mounted at (ms after navigation) | JS raw (kB) | JS gzip (kB) | JS brotli (kB) |'
 	);

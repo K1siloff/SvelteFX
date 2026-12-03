@@ -1,0 +1,211 @@
+{
+	"commit": "9b9446f846dbf345c1a38b91b1cc9eb3dbd2a9f2",
+	"npm": "5.60.0",
+	"groups": [
+		{
+			"label": "upstream runtime-runes samples",
+			"files": 1840,
+			"skipped": 509,
+			"modes": {
+				"production": {
+					"compared": 1331,
+					"identical": 1331,
+					"npm": {
+						"chars": 1164799,
+						"gzip": 130789,
+						"css": 548,
+						"ms": 845
+					},
+					"upstream": {
+						"chars": 1163993,
+						"gzip": 130615,
+						"css": 548,
+						"ms": 853
+					},
+					"sveltefx": {
+						"chars": 1163993,
+						"gzip": 130615,
+						"css": 548,
+						"ms": 829
+					}
+				},
+				"development": {
+					"compared": 1331,
+					"identical": 1331,
+					"npm": {
+						"chars": 1782449,
+						"gzip": 182462,
+						"css": 548,
+						"ms": 647
+					},
+					"upstream": {
+						"chars": 1781391,
+						"gzip": 182276,
+						"css": 548,
+						"ms": 686
+					},
+					"sveltefx": {
+						"chars": 1781391,
+						"gzip": 182276,
+						"css": 548,
+						"ms": 653
+					}
+				}
+			}
+		},
+		{
+			"label": "upstream runtime-legacy samples",
+			"files": 1658,
+			"skipped": 2,
+			"modes": {
+				"production": {
+					"compared": 1656,
+					"identical": 1656,
+					"npm": {
+						"chars": 1386112,
+						"gzip": 132933,
+						"css": 1195,
+						"ms": 601
+					},
+					"upstream": {
+						"chars": 1386107,
+						"gzip": 132959,
+						"css": 1195,
+						"ms": 620
+					},
+					"sveltefx": {
+						"chars": 1386107,
+						"gzip": 132959,
+						"css": 1195,
+						"ms": 604
+					}
+				},
+				"development": {
+					"compared": 1656,
+					"identical": 1656,
+					"npm": {
+						"chars": 2088368,
+						"gzip": 183622,
+						"css": 1195,
+						"ms": 589
+					},
+					"upstream": {
+						"chars": 2088363,
+						"gzip": 183647,
+						"css": 1195,
+						"ms": 605
+					},
+					"sveltefx": {
+						"chars": 2088363,
+						"gzip": 183647,
+						"css": 1195,
+						"ms": 591
+					}
+				}
+			}
+		},
+		{
+			"label": "upstream snapshot samples",
+			"files": 34,
+			"skipped": 9,
+			"modes": {
+				"production": {
+					"compared": 25,
+					"identical": 25,
+					"npm": {
+						"chars": 24820,
+						"gzip": 4964,
+						"css": 0,
+						"ms": 11
+					},
+					"upstream": {
+						"chars": 24820,
+						"gzip": 4964,
+						"css": 0,
+						"ms": 11
+					},
+					"sveltefx": {
+						"chars": 24820,
+						"gzip": 4964,
+						"css": 0,
+						"ms": 10
+					}
+				},
+				"development": {
+					"compared": 25,
+					"identical": 25,
+					"npm": {
+						"chars": 39746,
+						"gzip": 6936,
+						"css": 0,
+						"ms": 10
+					},
+					"upstream": {
+						"chars": 39746,
+						"gzip": 6936,
+						"css": 0,
+						"ms": 10
+					},
+					"sveltefx": {
+						"chars": 39746,
+						"gzip": 6936,
+						"css": 0,
+						"ms": 10
+					}
+				}
+			}
+		},
+		{
+			"label": "examples, kit, benchmark apps",
+			"files": 29,
+			"skipped": 0,
+			"modes": {
+				"production": {
+					"compared": 29,
+					"identical": 29,
+					"npm": {
+						"chars": 160154,
+						"gzip": 35784,
+						"css": 29633,
+						"ms": 115
+					},
+					"upstream": {
+						"chars": 160154,
+						"gzip": 35784,
+						"css": 29633,
+						"ms": 107
+					},
+					"sveltefx": {
+						"chars": 160154,
+						"gzip": 35784,
+						"css": 29633,
+						"ms": 105
+					}
+				},
+				"development": {
+					"compared": 29,
+					"identical": 29,
+					"npm": {
+						"chars": 204561,
+						"gzip": 43578,
+						"css": 29633,
+						"ms": 94
+					},
+					"upstream": {
+						"chars": 204561,
+						"gzip": 43578,
+						"css": 29633,
+						"ms": 100
+					},
+					"sveltefx": {
+						"chars": 204561,
+						"gzip": 43578,
+						"css": 29633,
+						"ms": 97
+					}
+				}
+			}
+		}
+	],
+	"differences": []
+}

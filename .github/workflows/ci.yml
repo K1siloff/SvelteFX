@@ -108,6 +108,8 @@ jobs:
         run: node scripts/check-boundaries.mjs
       - name: tree-shaking and size budgets
         run: node scripts/check-treeshake.mjs
+      - name: compiler output identical to the upstream base
+        run: node scripts/compare-compiler.mjs --check
       - name: Lua half of the bridge on Lua 5.5
         run: |
           python3 -m pip install --quiet "lupa>=2.5"

@@ -34,6 +34,9 @@ step "package boundaries, tree-shaking and size budgets"
 node scripts/check-boundaries.mjs
 node scripts/check-treeshake.mjs
 
+step "compiler output identical to the upstream base"
+node scripts/compare-compiler.mjs --check | tail -n 2
+
 step "types"
 pnpm --filter "@sveltefx/*" check
 for example in hud kit minimal phone; do

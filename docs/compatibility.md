@@ -3,7 +3,7 @@
 ## Svelte compatibility
 
 - Standard Svelte 5 components, runes and modules must compile and behave as they do with upstream Svelte at the base recorded in [`UPSTREAM`](../UPSTREAM).
-- This is verified, not assumed: the complete upstream test suite (8,660 tests at the current base) runs on every pull request, unchanged.
+- This is verified, not assumed: the complete upstream test suite (8,660 tests at the current base) runs on every pull request, unchanged, and `scripts/compare-compiler.mjs --check` (CI and `pnpm ship`) fails if the SvelteFX compiler produces anything different from the upstream base commit for any of 3,041 components, in production and development mode ([results](../benchmarks/compiler/results.md)).
 - SvelteFX never changes standard Svelte semantics silently. Any intentional difference is listed in the table below with its reason, tests and the version that introduced it.
 - Ecosystem tools (`@sveltejs/vite-plugin-svelte`, `svelte-check`, language tools, SvelteKit) resolve the package by the name `svelte`. The forked package keeps that name for this reason (see [versioning.md](versioning.md)).
 

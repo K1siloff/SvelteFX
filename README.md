@@ -708,7 +708,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Create the SvelteFX development branch.
 - [x] Document the upstream synchronization process.
 - [x] Identify compiler, runtime, reactivity, and tooling packages.
-- [ ] Map the Svelte 5 compilation and rendering pipeline.
+- [x] Map the Svelte 5 compilation and rendering pipeline.
 - [x] Run the upstream test suite successfully.
 - [x] Run the upstream build successfully.
 - [x] Record baseline package sizes.
@@ -740,16 +740,16 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** understand the existing engine before changing its behavior.
 
-- [ ] Document compiler stages and key transformations.
+- [x] Document compiler stages and key transformations.
 - [x] Document generated component structure.
-- [ ] Document runtime module responsibilities.
-- [ ] Document reactivity and scheduling behavior.
-- [ ] Document component creation and destruction.
-- [ ] Document DOM update paths.
-- [ ] Identify current development-only instrumentation.
-- [ ] Identify extension points for SvelteFX features.
-- [ ] Create architecture decision records for core modifications.
-- [ ] Define rules for changes that affect standard Svelte semantics.
+- [x] Document runtime module responsibilities.
+- [x] Document reactivity and scheduling behavior.
+- [x] Document component creation and destruction.
+- [x] Document DOM update paths.
+- [x] Identify current development-only instrumentation.
+- [x] Identify extension points for SvelteFX features.
+- [x] Create architecture decision records for core modifications.
+- [x] Define rules for changes that affect standard Svelte semantics.
 
 **Exit criteria:** core contributors understand where a proposed feature belongs and what it could affect.
 
@@ -757,17 +757,17 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** establish the SvelteFX compiler while preserving existing Svelte behavior.
 
-- [ ] Create compiler regression tests for the fork.
-- [ ] Verify standard Svelte 5 syntax and Runes behavior.
+- [x] Create compiler regression tests for the fork.
+- [x] Verify standard Svelte 5 syntax and Runes behavior.
 - [ ] Add SvelteFX-specific diagnostics where useful.
 - [ ] Improve error messages and source locations where feasible.
-- [ ] Add optional development metadata for DevTools.
+- [x] Add optional development metadata for DevTools.
 - [ ] Investigate generated-code size.
-- [ ] Benchmark compiler output against upstream.
+- [x] Benchmark compiler output against upstream.
 - [ ] Investigate safe compile-time optimizations.
 - [ ] Add tests for every compiler optimization.
 - [x] Ensure development instrumentation can be removed from production builds.
-- [ ] Document compiler differences from upstream.
+- [x] Document compiler differences from upstream.
 
 **Exit criteria:** the SvelteFX compiler builds real applications and passes its compatibility and regression suite.
 
