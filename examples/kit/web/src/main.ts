@@ -1,11 +1,14 @@
 import { forwardErrors } from '@sveltefx/fivem-bridge';
-import { installComponentDevtools } from '@sveltefx/kit';
+import { installComponentDevtools, installLeakDetection } from '@sveltefx/kit';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { bridge, startBrowserMocks } from './bridge.js';
 
-// Components and Profiler tabs of the DevTools (development builds only).
-if (import.meta.env.DEV) installComponentDevtools();
+// Components, Profiler and Leaks tabs of the DevTools (development builds only).
+if (import.meta.env.DEV) {
+	installComponentDevtools();
+	installLeakDetection({ bridges: [bridge] });
+}
 mount(App, { target: document.getElementById('app')! });
 startBrowserMocks();
 

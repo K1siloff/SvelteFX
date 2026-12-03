@@ -35,7 +35,8 @@ const MARKERS = {
 	storage: 'function kvpStorage',
 	focus: 'function focusTrap',
 	motion: 'function currentMotion',
-	component_devtools: 'function installComponentDevtools'
+	component_devtools: 'function installComponentDevtools',
+	leaks: 'function installLeakDetection'
 };
 
 /** Each case: what it imports, what must be in the bundle, and its gzip budget in bytes. */
@@ -106,6 +107,13 @@ const CASES = [
 		has: ['component_devtools'],
 		// development only (not in production pages); includes the per-value update causes
 		budget: 1400
+	},
+	{
+		name: 'kit: installLeakDetection',
+		code: `export { installLeakDetection } from ${JSON.stringify(KIT)};`,
+		has: ['leaks', 'component_devtools'],
+		// development only, like the component DevTools it builds on
+		budget: 3600
 	}
 ];
 

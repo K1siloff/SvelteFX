@@ -67,6 +67,7 @@ What a FiveM NUI page gets without adding libraries:
 | Page errors in the game console                              | `forwardErrors` prints them in F8                                               | none (CEF DevTools only)                                            |
 | Virtual list, game menu, dialog, notifications               | kit                                                                             | none                                                                |
 | Component tree and profiler                                  | in-page DevTools (works inside FiveM)                                           | browser extension (not in NUI), or the standalone app over a socket |
+| Leaks of destroyed components                                | listeners, timers, frames, bridge subscriptions, with the line that made them   | `<StrictMode>` runs effects twice, without naming the leak          |
 | Test helpers                                                 | `createTestBridge` (in-memory Lua side)                                         | `act()`, nothing for Lua                                            |
 | New project with its Lua side                                | `create-sveltefx` (three templates)                                             | `create-vite` (web page only)                                       |
 | Concurrent rendering priorities                              | not covered                                                                     | `useTransition`, `useDeferredValue`                                 |
@@ -763,7 +764,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Map component lifecycle and teardown paths.
 - [ ] Add runtime regression tests.
 - [x] Add development-only reactive diagnostics.
-- [ ] Add lifecycle leak detection utilities where feasible.
+- [x] Add lifecycle leak detection utilities where feasible.
 - [ ] Investigate update scheduling improvements.
 - [ ] Investigate avoidable allocations.
 - [ ] Investigate DOM update hot paths.

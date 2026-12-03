@@ -23,6 +23,7 @@
 		setProfiling,
 		type ComponentNode
 	} from '../component-devtools.js';
+	import { clearLeaks, isLeakDetectionInstalled, leakReports } from '../leaks.js';
 
 	// Components created from now on are seen even if installComponentDevtools() was not called
 	// before mount (call it there to also see the first ones).
@@ -38,7 +39,7 @@
 
 	let { bridge, open = $bindable(false), toggleKey = 'F2', limit = 100 }: Props = $props();
 
-	type Tab = 'messages' | 'calls' | 'states' | 'components' | 'profiler';
+	type Tab = 'messages' | 'calls' | 'states' | 'components' | 'profiler' | 'leaks';
 	let tab = $state<Tab>('messages');
 	let filter = $state('');
 	let paused = $state(false);
@@ -145,6 +146,17 @@
 		if (open && tab === 'components') refreshComponentTree();
 	});
 
+	// read when the tab is shown: installLeakDetection() is called before mount()
+	const leak_detection = $derived(tab === 'leaks' && isLeakDetectionInstalled());
+	const TABS: Array<[Tab, string]> = [
+		['messages', 'Messages'],
+		['calls', 'Calls'],
+		['states', 'States'],
+		['components', 'Components'],
+		['profiler', 'Profiler'],
+		['leaks', 'Leaks']
+	];
+
 	function preview(value: unknown): string {
 		let text: string;
 		try {
@@ -235,12 +247,11 @@
 		</header>
 
 		<div class="tabs" role="tablist">
-			{#each [['messages', 'Messages'], ['calls', 'Calls'], ['states', 'States'], ['components', 'Components'], ['profiler', 'Profiler']] as [value, text] (value)}
-				<button
-					type="button"
-					role="tab"
-					aria-selected={tab === value}
-					onclick={() => (tab = value as Tab)}>{text}</button
+			{#each TABS as [value, text] (value)}
+				<button type="button" role="tab" aria-selected={tab === value} onclick={() => (tab = value)}
+					>{text}{#if value === 'leaks' && $leakReports.length > 0}<span class="badge"
+							>{$leakReports.length}</span
+						>{/if}</button
 				>
 			{/each}
 			{#if tab === 'messages' || tab === 'calls' || tab === 'components'}
@@ -342,6 +353,51 @@
 						Press Record, use the page, then read which components update most and which values made
 						them update.
 					</p>
+				{/if}
+			{:else if tab === 'leaks'}
+				{#if !leak_detection}
+					<p class="empty">
+						Call <code>installLeakDetection(&lbrace; bridges: [bridge] &rbrace;)</code> before
+						<code>mount()</code>, in development, to list the listeners, timers and bridge
+						subscriptions that outlive their component.
+					</p>
+				{:else}
+					<div class="profiler-bar">
+						<button type="button" onclick={clearLeaks}>Clear</button>
+						<span class="stat">{$leakReports.length} found</span>
+					</div>
+					{#if $leakReports.length > 0}
+						<table>
+							<thead>
+								<tr
+									><th>Component</th><th class="causes">Left behind</th><th class="causes"
+										>Created at</th
+									><th>Times</th></tr
+								>
+							</thead>
+							<tbody>
+								{#each $leakReports as leak (leak.source + leak.detail + leak.problem)}
+									<tr title={leak.file ?? ''}>
+										<td class="name">{leak.component}</td>
+										<td class="causes"
+											><span class="cause">{leak.detail}</span>
+											{leak.problem === 'still-active' ? 'still active' : 'ran after destroy'}</td
+										>
+										<td class="causes" title={leak.source}
+											>{leak.source.split('/').slice(-2).join('/')}</td
+										>
+										<td>{leak.count}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					{:else}
+						<p class="empty">
+							No leak found. Open and close your menus: what a destroyed component leaves behind
+							(listeners on window or document, intervals, timers, frames, bridge subscriptions)
+							shows up here.
+						</p>
+					{/if}
 				{/if}
 			{:else if tab === 'states'}
 				{#each states as entry (entry.name)}
@@ -456,6 +512,12 @@
 		gap: 0.5rem;
 		padding: 0.4rem 0.6rem;
 		border-bottom: 1px solid #2a2f3a;
+	}
+
+	.tabs button {
+		grid-auto-flow: column;
+		align-items: center;
+		white-space: nowrap;
 	}
 
 	.spacer {
@@ -699,6 +761,17 @@
 
 	.causes {
 		text-align: left;
+	}
+
+	.badge {
+		display: inline-block;
+		margin-left: 0.35rem;
+		line-height: 1.3;
+		padding: 0 0.35rem;
+		border-radius: 999px;
+		background: #f87171;
+		color: #111;
+		font-size: 0.85em;
 	}
 
 	.cause {

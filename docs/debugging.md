@@ -14,6 +14,7 @@ Most of the work happens in a normal browser; the game is for checking what only
 | States     | Named `createState` values, their last 50 changes with the action that made them, Undo / Redo, and Restore to go back to any change.                                                         |
 | Components | The live component tree with source files (needs `installComponentDevtools()` before `mount()`).                                                                                             |
 | Profiler   | Record, use the page, then read which components update most, which values (`$state`, `$derived`, stores) made them update, and how long flushes take against the 16.7 ms of a 60 FPS frame. |
+| Leaks      | Open and close your menus: listeners, intervals, timers, frames and bridge subscriptions that outlive their component, with the line that created them (needs `installLeakDetection()`).     |
 
 3. Errors the bridge cannot throw to a caller go to `onError` (default `console.error`) with a `kind`:
 

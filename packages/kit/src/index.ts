@@ -88,3 +88,13 @@ export {
 	type UpdateCause,
 	type Profile
 } from './component-devtools.js';
+export {
+	clearLeaks,
+	installLeakDetection,
+	isLeakDetectionInstalled,
+	leakReports,
+	type Leak,
+	type LeakDetection,
+	type LeakDetectionOptions,
+	type LeakKind
+} from './leaks.js';

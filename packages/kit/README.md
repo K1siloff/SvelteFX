@@ -2,22 +2,23 @@
 
 What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge`](../fivem-bridge):
 
-| Need                              | Kit                                                                 | Built into Svelte 5 / React                   |
-| --------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
-| Data from a Lua callback          | `nuiResource`: states, cancellation, stale-answer protection, cache | hand-written `fetch` + flags                  |
-| Settings that survive cache wipe  | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`   | `localStorage` (cleared with cache)           |
-| Undo / redo, snapshots            | `createState({ history })`                                          | none                                          |
-| 2000-slot inventory               | `VirtualList` (list or grid): only visible slots in the page        | none built in                                 |
-| Game-style menu                   | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items        | none                                          |
-| Confirm dialog                    | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI   | native `<dialog>`; Escape also closes the NUI |
-| Toasts from Lua                   | `createNotifications().listen(bridge, 'notify')` + `Notifications`  | none                                          |
-| Forms                             | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)    | none                                          |
-| Phone apps that keep their state  | `KeepAlive`, `RouterView keep`: hidden pages stay mounted           | React `<Activity>`; none in Svelte            |
-| Content above everything else     | `Portal`: contexts, transitions and reactivity kept                 | React `createPortal`; none in Svelte          |
-| Optimistic updates                | `resource.optimistic(update, action)` with rollback                 | React `useOptimistic`; none in Svelte         |
-| Pages (phone, tablet, garage)     | `createRouter` + `RouterView`: typed paths, guards, lazy pages, Lua | none (router libraries are separate)          |
-| Debugging inside the game         | `Devtools`: Lua messages, callbacks with timings, states, undo (F2) | browser DevTools only                         |
-| Which component updates, how long | `Devtools` Components and Profiler tabs (development builds)        | React DevTools extension; none for Svelte 5   |
+| Need                              | Kit                                                                                                      | Built into Svelte 5 / React                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Data from a Lua callback          | `nuiResource`: states, cancellation, stale-answer protection, cache                                      | hand-written `fetch` + flags                                                     |
+| Settings that survive cache wipe  | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`                                        | `localStorage` (cleared with cache)                                              |
+| Undo / redo, snapshots            | `createState({ history })`                                                                               | none                                                                             |
+| 2000-slot inventory               | `VirtualList` (list or grid): only visible slots in the page                                             | none built in                                                                    |
+| Game-style menu                   | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items                                             | none                                                                             |
+| Confirm dialog                    | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI                                        | native `<dialog>`; Escape also closes the NUI                                    |
+| Toasts from Lua                   | `createNotifications().listen(bridge, 'notify')` + `Notifications`                                       | none                                                                             |
+| Forms                             | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)                                         | none                                                                             |
+| Phone apps that keep their state  | `KeepAlive`, `RouterView keep`: hidden pages stay mounted                                                | React `<Activity>`; none in Svelte                                               |
+| Content above everything else     | `Portal`: contexts, transitions and reactivity kept                                                      | React `createPortal`; none in Svelte                                             |
+| Optimistic updates                | `resource.optimistic(update, action)` with rollback                                                      | React `useOptimistic`; none in Svelte                                            |
+| Pages (phone, tablet, garage)     | `createRouter` + `RouterView`: typed paths, guards, lazy pages, Lua                                      | none (router libraries are separate)                                             |
+| Debugging inside the game         | `Devtools`: Lua messages, callbacks with timings, states, undo (F2)                                      | browser DevTools only                                                            |
+| Which component updates, how long | `Devtools` Components and Profiler tabs (development builds)                                             | React DevTools extension; none for Svelte 5                                      |
+| What a closed menu left running   | `installLeakDetection`: listeners, timers, frames, bridge subscriptions, with the line that created them | React `<StrictMode>` runs effects twice, without naming the leak; none in Svelte |
 
 Third-party libraries cover some of these for the web; none of them knows the Lua side (callbacks, KVP, NUI focus). Everything works in a browser too (bridge mocks), and nothing is in the bundle unless imported.
 
@@ -199,6 +200,27 @@ mount(App, { target: document.body });
 Components shows the live component tree with source files. Profiler records, per component, how many effect and template updates ran and how long they took, and which reactive values made it update (the `$state`, `$derived` or store name, with its last value), plus every flush (count, total, slowest) and a timeline of the last 120 flushes against the 16.7 ms of a 60 FPS frame.
 
 The States tab lists the last 50 changes of each named state with the action that made them (`set`, `patch`, your own action names, `undo`, `load`...): **Restore** puts the state back to any of them (time travel), recorded as a new change so it can be undone. Production builds of the runtime never call the hook. The same data is available as stores (`componentTree`, `componentProfile`, `setProfiling`, `resetProfile`) to build your own overlay.
+
+The **Leaks** tab lists what destroyed components left behind. A menu opened and closed for hours that adds a `keydown` listener on every opening, and never removes it, runs that listener hundreds of times per key press by the end of the session:
+
+```ts
+import { installComponentDevtools, installLeakDetection } from '@sveltefx/kit';
+
+if (import.meta.env.DEV) {
+  installComponentDevtools();
+  installLeakDetection({ bridges: [bridge] });
+}
+mount(App, { target: document.body });
+```
+
+| Left behind                                               | Reported when                                      |
+| --------------------------------------------------------- | -------------------------------------------------- |
+| Listener on `window`, `document`, `<html>` or `<body>`    | still registered after the component was destroyed |
+| `setInterval`                                             | still running after the destroy                    |
+| `setTimeout`, `requestAnimationFrame` (and loops of them) | its callback runs after the destroy                |
+| `bridge.on` / `bridge.onAny` of the bridges given         | still subscribed after the destroy                 |
+
+Each leak shows the component, what was left, the line of the component that created it (through the module's source map, as Vite serves it) and how many times it happened; the first occurrence is also a `console.warn`. Only what the component's own code creates is followed: code in a `.svelte` file or a `.svelte.js` / `.svelte.ts` module, during its setup or one of its effects, and what those callbacks schedule in turn. Timers of libraries it calls (the kit's notifications...) are theirs to manage. Code that runs after an `await` in `onMount` is no longer attributed to the component. `leakReports`, `clearLeaks()` and the `check()` / `stop()` of the returned object give the same results to tests or your own overlay. It patches `addEventListener`, the timer functions and the given bridges, in development only: keep it behind `import.meta.env.DEV`.
 
 ## Motion: `slideFx`, `popFx`, `fadeFx`, `flipFx`
 

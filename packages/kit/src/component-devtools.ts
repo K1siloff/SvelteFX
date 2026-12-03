@@ -45,7 +45,8 @@ export interface Profile {
 	readonly components: readonly ComponentProfile[];
 }
 
-interface Instance {
+/** @internal A component instance as the runtime hook reported it. */
+export interface Instance {
 	id: number;
 	name: string;
 	file: string | null;
@@ -60,6 +61,8 @@ interface HookComponentInfo {
 	name: string;
 	file: string | null;
 	alive: () => boolean;
+	/** Older runtimes do not pass it. */
+	owner?: () => object | null;
 }
 
 const instances = new Map<object, Instance>();
@@ -95,6 +98,7 @@ interface HookCause {
 	label: string | null;
 	value: unknown;
 }
+let runtime_owner: (() => object | null) | null = null;
 let next_id = 1;
 let flushes = 0;
 let flush_time = 0;
@@ -215,6 +219,7 @@ export function installComponentDevtools() {
 		component(info: HookComponentInfo) {
 			// The context `mount()` creates has no component function: its children become roots.
 			if (!info.fn) return;
+			runtime_owner ??= info.owner ?? null;
 			files.set(info.fn, info.file);
 			names.set(info.fn, info.name);
 			instances.set(info.context, {
@@ -258,6 +263,12 @@ export function installComponentDevtools() {
 			schedule_profile();
 		}
 	};
+}
+
+/** @internal The component instance whose code is running (setup, effect, teardown), if known. */
+export function running_instance(): Instance | undefined {
+	const context = runtime_owner?.();
+	return context ? instances.get(context) : undefined;
 }
 
 /** Starts or stops recording update times (recording slows updates down a little). */

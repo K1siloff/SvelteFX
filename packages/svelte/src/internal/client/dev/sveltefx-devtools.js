@@ -4,6 +4,7 @@
 // guarded by `DEV`, so production builds contain none of this.
 import { FILENAME, HMR } from '../../../constants.js';
 import { DESTROYED } from '../constants.js';
+import { component_context } from '../context.js';
 import { run_of } from '../runtime.js';
 
 /**
@@ -15,6 +16,7 @@ import { run_of } from '../runtime.js';
  *     name: string;
  *     file: string | null;
  *     alive: () => boolean;
+ *     owner: () => ComponentContext | null;
  *   }) => void;
  *   profiling?: boolean;
  *   effect?: (component: Function | null, duration: number, causes: DevtoolsCause[]) => void;
@@ -29,6 +31,15 @@ import { run_of } from '../runtime.js';
  */
 
 /** @typedef {{ deps: Value[]; dv: number[] }} DevtoolsRun */
+
+/**
+ * The component whose code is running: its setup, one of its effects or a teardown. Lets tools
+ * attribute what that code creates (listeners, timers...) to the component.
+ * @returns {ComponentContext | null}
+ */
+function owner() {
+	return component_context;
+}
 
 /** @returns {DevtoolsHook | null} */
 export function get_devtools_hook() {
@@ -53,7 +64,8 @@ export function devtools_component(context, fn) {
 		fn: fn ?? null,
 		name: (original && original.name) || 'Anonymous',
 		file: (fn && fn[FILENAME]) ?? null,
-		alive: () => effect === null || (effect.f & DESTROYED) === 0
+		alive: () => effect === null || (effect.f & DESTROYED) === 0,
+		owner
 	});
 }
 
