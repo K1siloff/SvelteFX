@@ -47,8 +47,8 @@ function describe_error(error: unknown): { message: string; stack?: string } {
  * `reportError()`), and with `window` the uncaught errors and unhandled rejections of the page.
  * Without it, NUI errors only show in the CEF DevTools (`nui_devtools`).
  *
- * Outside FiveM nothing is sent (the mocks have no `sfx:error`). Stops with the bridge, or with
- * the function it returns. A separate function, so a page that does not use it does not bundle it.
+ * Outside FiveM nothing is sent (the mocks have no `sfx:error`). Stops when the bridge is
+ * disposed, or with the function it returns. A separate function, so a page that does not use it does not bundle it.
  */
 export function forwardErrors<C extends BridgeContract>(
 	bridge: Bridge<C>,
@@ -67,7 +67,6 @@ export function forwardErrors<C extends BridgeContract>(
 
 	function forward(error: unknown, context: ErrorContext) {
 		if (stopped) return;
-		if (bridge.disposed) return stop();
 		const time = Date.now();
 		if (time - window_start >= 60_000) {
 			window_start = time;
@@ -106,11 +105,13 @@ export function forwardErrors<C extends BridgeContract>(
 		page.addEventListener('unhandledrejection', on_rejection);
 	}
 	const off = bridge.onReport(forward);
+	const off_dispose = bridge.onDispose(stop);
 
 	function stop() {
 		if (stopped) return;
 		stopped = true;
 		off();
+		off_dispose();
 		if (listening) {
 			page.removeEventListener('error', on_page_error);
 			page.removeEventListener('unhandledrejection', on_rejection);

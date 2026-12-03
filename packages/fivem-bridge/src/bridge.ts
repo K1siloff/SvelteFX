@@ -223,7 +223,7 @@ export interface Bridge<C extends BridgeContract = BridgeContract> {
 	): () => void;
 	/** Listens to every message. */
 	onAny(handler: (name: string, data: unknown) => void): () => void;
-	/** Resolves with the next payload of `name`. */
+	/** Resolves with the next payload of `name`; rejects with `NuiAbortError` on abort or `dispose()`. */
 	once<K extends EventName<C>>(
 		name: K,
 		options?: { signal?: AbortSignal }
@@ -299,6 +299,12 @@ export interface Bridge<C extends BridgeContract = BridgeContract> {
 	 * uses to send them to Lua. Returns a function that removes it.
 	 */
 	onReport(listener: (error: unknown, context: ErrorContext) => void): () => void;
+
+	/**
+	 * Runs `fn` when the bridge is disposed, to release what was set up for it. Runs at once if it
+	 * already is. Returns a function that removes it.
+	 */
+	onDispose(fn: () => void): () => void;
 
 	/** Removes listeners, aborts pending calls and stops every store. */
 	dispose(): void;
@@ -589,6 +595,7 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 
 		const abort = (error: NuiError) => {
 			if (controller.signal.aborted) return;
+			if (timer !== undefined) clearTimeout(timer);
 			controller.abort(error);
 			reject_abort(error);
 		};
@@ -890,16 +897,27 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 			return new Promise((resolve, reject) => {
 				const signal = once_options.signal;
 				if (signal?.aborted) return reject(new NuiAbortError(name, signal.reason));
-				const on_abort = () => {
-					off();
-					reject(new NuiAbortError(name, signal?.reason));
-				};
-				const off = on(name, (data) => {
+				if (disposed) return reject(new NuiAbortError(name, 'bridge disposed'));
+				const settle = () => {
 					off();
 					signal?.removeEventListener('abort', on_abort);
+					pending.delete(on_dispose);
+				};
+				const on_abort = () => {
+					settle();
+					reject(new NuiAbortError(name, signal?.reason));
+				};
+				// a disposed bridge never delivers the message: do not leave the caller waiting
+				const on_dispose = (error: NuiError) => {
+					settle();
+					reject(error);
+				};
+				const off = on(name, (data) => {
+					settle();
 					resolve(data);
 				});
 				signal?.addEventListener('abort', on_abort, { once: true });
+				pending.add(on_dispose);
 			});
 		},
 
@@ -941,6 +959,17 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 			report_listeners.add(listener);
 			return () => {
 				report_listeners.delete(listener);
+			};
+		},
+
+		onDispose(fn) {
+			if (disposed) {
+				fn();
+				return () => {};
+			}
+			disposers.add(fn);
+			return () => {
+				disposers.delete(fn);
 			};
 		},
 

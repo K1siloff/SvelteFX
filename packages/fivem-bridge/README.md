@@ -219,6 +219,10 @@ With `inspect: true` (or `{ limit }`), `bridge.inspector` records the last messa
 bridge.inspector?.subscribe((entries) => console.table(entries.slice(-10)));
 ```
 
+## Cleanup
+
+`bridge.dispose()` removes every listener (page and window), cancels the work waiting for the next frame, clears timers, and rejects with `NuiAbortError` the calls in flight and the `once()` still waiting. `bridge.onDispose(fn)` runs `fn` then, for what you set up around the bridge. Tests check that nothing is left after `dispose()`, also after 50 create/dispose cycles like a page reloaded by `restart`.
+
 ## Page errors in the F8 console
 
 In game, errors of a NUI page only show in the CEF DevTools (`nui_devtools`). `forwardErrors` sends them to Lua, which prints them in the F8 console:

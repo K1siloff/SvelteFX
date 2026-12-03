@@ -768,7 +768,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Investigate avoidable allocations.
 - [ ] Investigate DOM update hot paths.
 - [ ] Add benchmarks for each proposed runtime change.
-- [ ] Verify cleanup of listeners and subscriptions.
+- [x] Verify cleanup of listeners and subscriptions.
 - [ ] Document runtime-specific SvelteFX changes.
 
 **Exit criteria:** runtime modifications are covered by tests and show measurable improvements or provide a clearly justified capability.
