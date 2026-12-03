@@ -96,6 +96,14 @@ Not ahead of Svelte: bundle size and mount time (mount ranges overlap: 11.3–13
 
 Environment: AMD Ryzen 7 9800X3D 8-Core Processor, Windows_NT 10.0.26300 (x64), Chromium 151.0.7922.34 (headless, Playwright), Node v26.11.1. Full tables, min–max ranges, script and layout times: [`benchmarks/nui/results/latest.md`](benchmarks/nui/results/latest.md); raw data: [`latest.json`](benchmarks/nui/results/latest.json); method: [`benchmarks/nui/run.mjs`](benchmarks/nui/run.mjs). Run it yourself with `pnpm bench:nui`.
 
+### Cost of the bridge itself
+
+Measured apart from any rendering ([`results/overhead.md`](benchmarks/nui/results/overhead.md), `pnpm bench:overhead`):
+
+- **Page**: `bridge.on`, `bridge.store`, validation and coalescing add about 0.1–0.15 µs per message over a bare `message` listener, while the browser itself takes about 4–5 µs to deliver each `postMessage`. A tick batched by `SvelteFX.queue` costs 0.11 µs per field on the page against 0.4 µs for one message per field, and one delivery instead of eight.
+- **Callbacks**: `bridge.call` (envelope, timeout, cancellation) adds about 1–3 µs per call to a bare `fetch`, against callbacks that take milliseconds to come back from Lua in game.
+- **Lua 5.5**: `SvelteFX.send` costs about 0.1 µs more per message than a direct `SendNUIMessage`, `SvelteFX.queue` about 0.2 µs more, and turns 8 `SendNUIMessage` calls into 1 (341 bytes of JSON instead of 8 messages of 392 bytes in all). What FiveM spends per `SendNUIMessage` (encoding, trip to the browser process) cannot be measured outside the game.
+
 ---
 
 ## Contents
@@ -878,7 +886,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Test long-running sessions.
 - [x] Measure bundle size and initial load time.
 - [x] Measure reactive update performance.
-- [ ] Measure Lua/NUI communication overhead.
+- [x] Measure Lua/NUI communication overhead.
 - [x] Compare results with official Svelte 5.
 - [x] Compare equivalent workloads with optimized React.
 - [x] Publish benchmark methodology and raw results.

@@ -1,0 +1,57 @@
+{
+	"chromium": "151.0.7922.34",
+	"rounds": 15,
+	"page": {
+		"messages": {
+			"plain listener": 350,
+			"bridge.on": 479.9999998882413,
+			"bridge.on, plain messages": 465.0000000372529,
+			"bridge.on with a validator": 484.9999999627471,
+			"bridge.on, coalesce: 'frame' (with its flush)": 490.0000000372529,
+			"bridge.store (with its flush)": 485.0000001490116,
+			"8 fields: plain listener, 8 messages per tick": 405.0000000745058,
+			"8 fields: bridge.on, 1 batch per tick": 109.9999999627471
+		},
+		"delivery": 4279.999999701977,
+		"calls": {
+			"plain fetch + JSON": 4399.999998509884,
+			"bridge.call (timeout 10 s)": 6199.999999254942,
+			"bridge.call (no timeout)": 5500
+		},
+		"sink": 1
+	},
+	"lua": {
+		"version": "Lua 5.5",
+		"rows": [
+			{
+				"sent": 400000,
+				"name": "direct SendNUIMessage({ action, data })",
+				"ns": 100,
+				"calls_per_tick": 8
+			},
+			{
+				"sent": 400000,
+				"name": "SvelteFX.send",
+				"ns": 195.00000000000003,
+				"calls_per_tick": 8
+			},
+			{
+				"sent": 50000,
+				"name": "SvelteFX.queue, flushed every tick",
+				"ns": 300,
+				"calls_per_tick": 1
+			},
+			{
+				"sent": 50000,
+				"name": "SvelteFX.queue(name, data, false), flushed every tick",
+				"ns": 310,
+				"calls_per_tick": 1
+			}
+		],
+		"bytes": {
+			"plain": 248,
+			"send": 392,
+			"batch": 341
+		}
+	}
+}

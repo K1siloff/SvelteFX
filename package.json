@@ -25,6 +25,7 @@
     "test:lua": "python packages/fivem-bridge/test/lua/test_sveltefx.py",
     "build:examples": "pnpm --filter \"sveltefx-example-*\" build",
     "bench:nui": "pnpm --filter sveltefx-bench-nui bench",
+    "bench:overhead": "pnpm --filter sveltefx-bench-nui overhead",
     "profile:compiler": "node ./benchmarking/profile-compiler.js",
     "changeset:version": "changeset version && pnpm -r generate:version && git add --all",
     "changeset:publish": "changeset publish",
