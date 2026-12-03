@@ -23,7 +23,7 @@ const git = (...args) =>
 	}).trim();
 
 try {
-	git('remote', 'get-url', 'upstream');
+	execFileSync('git', ['remote', 'get-url', 'upstream'], { cwd: root, stdio: 'ignore' });
 } catch {
 	git('remote', 'add', 'upstream', UPSTREAM_URL);
 }

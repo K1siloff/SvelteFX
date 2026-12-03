@@ -29,7 +29,7 @@ Every SvelteFX release names the upstream commit it is built on, copied from `UP
 
 ## Watching upstream
 
-Every Monday the [Upstream watch](../.github/workflows/upstream-watch.yml) workflow runs `node scripts/upstream-watch.mjs --markdown` and keeps one open issue, **Upstream Svelte updates**, listing the upstream commits SvelteFX does not have yet. It sorts them by what they change for a NUI page:
+Every Monday the [Upstream watch](../.github/workflows/upstream-watch.yml) workflow runs `node scripts/upstream-watch.mjs --markdown` and writes the upstream commits SvelteFX does not have yet in the run summary, with a warning when there are some. If the repository has issues enabled, it also keeps one open issue, **Upstream Svelte updates**, with the same list. It sorts them by what they change for a NUI page:
 
 | Group                          | Meaning                                                                     |
 | ------------------------------ | --------------------------------------------------------------------------- |
@@ -39,7 +39,7 @@ Every Monday the [Upstream watch](../.github/workflows/upstream-watch.yml) workf
 | Server rendering and hydration | not used by NUI pages, merged for completeness                              |
 | Releases, tests, docs, tooling | no code change                                                              |
 
-The issue closes itself when the fork is up to date. Run the script locally for the same report in the terminal. Nothing is merged automatically.
+The issue, when used, closes itself when the fork is up to date. Run the script locally for the same report in the terminal. Nothing is merged automatically.
 
 ## Synchronisation process
 

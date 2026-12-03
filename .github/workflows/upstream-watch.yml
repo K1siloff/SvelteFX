@@ -1,7 +1,8 @@
 name: Upstream watch
 
-# Every Monday, lists the sveltejs/svelte commits that SvelteFX does not have yet and keeps one
-# issue ("Upstream Svelte updates") up to date with them, sorted by what they change for NUI.
+# Every Monday, lists the sveltejs/svelte commits that SvelteFX does not have yet, sorted by what
+# they change for NUI, in the run summary (with a warning when there are some). When the repository
+# has issues enabled, it also keeps one issue ("Upstream Svelte updates") up to date.
 # Nothing is merged automatically: see scripts/upstream-sync.mjs and docs/upstream.md.
 
 on:
@@ -25,13 +26,20 @@ jobs:
           node-version: 22
       - name: List upstream commits
         run: node scripts/upstream-watch.mjs --markdown > upstream.md
-      - name: Update the issue
+      - name: Report
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cat upstream.md >> "$GITHUB_STEP_SUMMARY"
+          if ! grep -q '^SvelteFX is up to date' upstream.md; then
+            echo "::warning title=Upstream Svelte updates::$(head -n 1 upstream.md | tr -d '*')"
+          fi
+          # the issue is kept only when the repository has issues enabled
+          if [ "$(gh repo view "$GITHUB_REPOSITORY" --json hasIssuesEnabled --jq .hasIssuesEnabled)" != "true" ]; then
+            exit 0
+          fi
           title='Upstream Svelte updates'
-          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
-            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title             --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if grep -q '^SvelteFX is up to date' upstream.md; then
             if [ -n "$number" ]; then
               gh issue close "$number" --comment "$(cat upstream.md)"
