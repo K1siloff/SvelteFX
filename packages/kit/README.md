@@ -12,6 +12,9 @@ What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge
 | Confirm dialog                    | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI   | native `<dialog>`; Escape also closes the NUI |
 | Toasts from Lua                   | `createNotifications().listen(bridge, 'notify')` + `Notifications`  | none                                          |
 | Forms                             | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)    | none                                          |
+| Phone apps that keep their state  | `KeepAlive`, `RouterView keep`: hidden pages stay mounted           | React `<Activity>`; none in Svelte            |
+| Content above everything else     | `Portal`: contexts, transitions and reactivity kept                 | React `createPortal`; none in Svelte          |
+| Optimistic updates                | `resource.optimistic(update, action)` with rollback                 | React `useOptimistic`; none in Svelte         |
 | Pages (phone, tablet, garage)     | `createRouter` + `RouterView`: typed paths, guards, lazy pages, Lua | none (router libraries are separate)          |
 | Debugging inside the game         | `Devtools`: Lua messages, callbacks with timings, states, undo (F2) | browser DevTools only                         |
 | Which component updates, how long | `Devtools` Components and Profiler tabs (development builds)        | React DevTools extension; none for Svelte 5   |
@@ -46,6 +49,18 @@ pnpm add @sveltefx/kit @sveltefx/fivem-bridge
 - Identical concurrent requests are shared; `preload(args)` warms the cache (hover, next page).
 - `cancel()`, `mutate(data)` (optimistic update), `invalidate(args?)`, `retry` / `retryDelay`, `keepPrevious`.
 - `createResource((args, signal) => ...)` works with any async function.
+
+### Optimistic updates
+
+```ts
+await inventory.optimistic(
+  (items) => items.filter((item) => item.slot !== slot), // shown at once
+  () => bridge.call('inventory:drop', { slot }),
+  { commit: (result, items) => items } // optional: adjust with Lua's answer
+);
+```
+
+If the callback fails, the previous data comes back (or the resource reloads when something else changed it meanwhile) and the error is rethrown.
 
 ## State: `createState`
 
@@ -125,6 +140,28 @@ notifications.push({ message: 'Low fuel', type: 'warning', id: 'fuel' }); // sam
 ```
 
 `<Notifications {notifications} position="top-right" />` announces them to screen readers (`status` / `alert`), pauses the timer under the pointer, uses inline Lucide icons.
+
+### KeepAlive
+
+```svelte
+<KeepAlive key={app} max={5}>
+  {#snippet children(app)}
+    {#if app === 'messages'}<Messages />{:else if app === 'bank'}<Bank />{/if}
+  {/snippet}
+</KeepAlive>
+```
+
+The last `max` apps stay mounted, hidden: scroll position, typed text and loaded data are still there when the player comes back. With the router, `<RouterView {router} keep={['/messages', '/bank']} />` (or `keep` for every page) does the same for pages. Unlike React's `<Activity>`, hidden content keeps running its effects.
+
+### Portal
+
+```svelte
+<Portal target="body">
+  <Dialog open label="Confirm">...</Dialog>
+</Portal>
+```
+
+Renders its content in another element (selector or element), for example out of a container with `overflow: hidden` or a transform. Contexts, reactivity and transitions work as if it were in place.
 
 ### Devtools
 

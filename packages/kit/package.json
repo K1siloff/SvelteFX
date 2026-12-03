@@ -49,6 +49,14 @@
       "svelte": "./dist/components/RouterView.svelte",
       "default": "./dist/components/RouterView.svelte"
     },
+    "./KeepAlive.svelte": {
+      "svelte": "./dist/components/KeepAlive.svelte",
+      "default": "./dist/components/KeepAlive.svelte"
+    },
+    "./Portal.svelte": {
+      "svelte": "./dist/components/Portal.svelte",
+      "default": "./dist/components/Portal.svelte"
+    },
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",

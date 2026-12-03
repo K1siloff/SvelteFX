@@ -95,6 +95,23 @@ export interface Resource<T, A = void> extends ReadableValue<ResourceState<T>> {
 	mutate(data: T | ((previous: T | undefined) => T)): void;
 	/** Drops cached data for `args`, or all cached data. */
 	invalidate(args?: A): void;
+	/**
+	 * Shows `update` at once, then runs `action` (usually a Lua callback). On success the data
+	 * stays (or becomes `commit(result, data)`); on failure the previous data comes back, or the
+	 * resource reloads if something else changed it meanwhile, and the error is rethrown.
+	 *
+	 * ```ts
+	 * await inventory.optimistic(
+	 *   (items) => items.filter((item) => item.slot !== slot),
+	 *   () => bridge.call('inventory:drop', { slot })
+	 * );
+	 * ```
+	 */
+	optimistic<R>(
+		update: T | ((previous: T | undefined) => T),
+		action: () => Promise<R>,
+		options?: { commit?: (result: R, data: T) => T }
+	): Promise<R>;
 }
 
 interface Flight<T> {
@@ -258,7 +275,7 @@ export function createResource<T, A = void>(
 		);
 	}
 
-	return {
+	const resource: Resource<T, A> = {
 		subscribe: state.subscribe,
 		get current() {
 			return state.current;
@@ -290,8 +307,36 @@ export function createResource<T, A = void>(
 		invalidate(args) {
 			if (args === undefined) cache?.clear();
 			else cache?.delete(key_of(args));
+		},
+		async optimistic<R>(
+			update: T | ((previous: T | undefined) => T),
+			action: () => Promise<R>,
+			optimistic_options: { commit?: (result: R, data: T) => T } = {}
+		): Promise<R> {
+			const before = state.current;
+			resource.mutate(update);
+			const shown = state.current.data as T;
+			let result: R;
+			try {
+				result = await action();
+			} catch (error) {
+				if (state.current.data === shown) {
+					if (has_args) {
+						if (before.data === undefined) cache?.delete(key_of(last_args));
+						else cache?.set(key_of(last_args), before.data);
+					}
+					state.set({ ...state.current, ...before, loading: state.current.loading });
+				} else if (has_args) {
+					void start(last_args, true);
+				}
+				throw error;
+			}
+			const commit = optimistic_options.commit;
+			if (commit && state.current.data === shown) resource.mutate(commit(result, shown));
+			return result;
 		}
 	};
+	return resource;
 }
 
 /**
