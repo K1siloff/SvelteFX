@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { build, type ConfigEnv, type UserConfig } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,9 +7,11 @@ import { findAbsoluteUrls, sveltefx } from '../src/index.js';
 const dirs: string[] = [];
 
 function project(files: Record<string, string>) {
-	// realpath: on macOS the temp folder is behind a symlink (/var -> /private/var), and Vite
-	// would then see the HTML entry as outside the root.
-	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sveltefx-vite-')));
+	// Not in os.tmpdir(): on macOS it is behind a symlink (/var -> /private/var) and on Windows CI
+	// it is a short 8.3 path (RUNNER~1); Vite then sees the HTML entry as outside the root.
+	const parent = path.join(import.meta.dirname, '.tmp');
+	fs.mkdirSync(parent, { recursive: true });
+	const root = fs.realpathSync.native(fs.mkdtempSync(path.join(parent, 'project-')));
 	dirs.push(root);
 	for (const [name, content] of Object.entries(files)) {
 		fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
