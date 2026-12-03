@@ -43,3 +43,14 @@ export {
 } from './form.js';
 export { devtoolsStates, registerDevtools, type DevtoolsStateEntry } from './devtools.js';
 export { focusTrap, focusableElements } from './focus.js';
+export {
+	createRouter,
+	link,
+	type NavigateOptions,
+	type RouteComponent,
+	type RouteDefinition,
+	type RouteMatch,
+	type RouteParams,
+	type Router,
+	type RouterOptions
+} from './router.js';

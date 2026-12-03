@@ -45,6 +45,10 @@
       "svelte": "./dist/components/Devtools.svelte",
       "default": "./dist/components/Devtools.svelte"
     },
+    "./RouterView.svelte": {
+      "svelte": "./dist/components/RouterView.svelte",
+      "default": "./dist/components/RouterView.svelte"
+    },
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
