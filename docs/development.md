@@ -42,6 +42,18 @@ node scripts/upstream-sync.mjs     # adds the read-only upstream remote
 | `pnpm bench`                     | upstream runtime micro-benchmarks                                                                         |
 | `node scripts/upstream-sync.mjs` | upstream status and merge (see [upstream.md](upstream.md))                                                |
 
+## New resource from a template
+
+From a built clone, `@sveltefx/create` copies one of the examples into a new resource whose packages are linked to the clone:
+
+```sh
+pnpm build
+node packages/create/dist/cli.js ../my-hud --template kit   # minimal | kit | phone
+cd ../my-hud/web && pnpm install && pnpm build
+```
+
+`--npm` writes the published versions instead (`svelte` aliased to `@sveltefx/svelte`), for when the packages are on npm.
+
 ## Release cycle
 
 Work is committed in small, finished steps. Each step is validated with `pnpm ship`, which pushes it to `main` only when everything CI checks passes locally; CI then runs again on `main`. `SHIP_SKIP_TESTS=1 pnpm ship` skips the test suite for documentation-only commits.

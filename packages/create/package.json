@@ -1,0 +1,44 @@
+{
+  "name": "@sveltefx/create",
+  "version": "0.1.0",
+  "description": "Creates a FiveM resource with a SvelteFX NUI page: npm create @sveltefx my-resource",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/K1siloff/SvelteFX.git",
+    "directory": "packages/create"
+  },
+  "keywords": [
+    "fivem",
+    "citizenfx",
+    "nui",
+    "svelte",
+    "sveltefx",
+    "create",
+    "template"
+  ],
+  "bin": {
+    "create-sveltefx": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/create.d.ts",
+      "default": "./dist/create.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/create.d.ts",
+  "files": [
+    "dist",
+    "templates",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-templates.mjs",
+    "check": "tsc -p tsconfig.json"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

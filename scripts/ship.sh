@@ -55,6 +55,7 @@ test -f examples/minimal/dist/index.html
 test -f examples/kit/dist/index.html
 test -f examples/phone/dist/index.html
 test -f examples/phone/lua/sveltefx.lua
+test -f packages/create/templates/phone/fxmanifest.lua
 if grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js; then
 	echo "ship: DevTools ended up in the production build of examples/kit" >&2
 	exit 1

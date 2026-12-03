@@ -112,7 +112,12 @@ export default [
 	},
 	{
 		// command-line scripts report through the console and exit codes
-		files: ['scripts/**/*', 'examples/*/web/scripts/**/*'],
+		files: [
+			'scripts/**/*',
+			'examples/*/web/scripts/**/*',
+			'packages/*/scripts/**/*',
+			'packages/create/src/cli.ts'
+		],
 		rules: {
 			'no-console': 'off',
 			'n/prefer-global/process': 'off'
@@ -133,6 +138,7 @@ export default [
 			'**/dist-debug/**',
 			'packages/*/test/.generated/**',
 			'examples/*/lua/**',
+			'packages/create/templates/**',
 			// benchmark apps are measured as they are, like upstream's benchmarking/
 			'benchmarks/**',
 			'**/tests',

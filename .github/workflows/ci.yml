@@ -125,6 +125,15 @@ jobs:
           test -f examples/phone/dist/index.html
           test -f examples/phone/lua/sveltefx.lua
           ! grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js
+      - name: create and build a resource with @sveltefx/create
+        run: |
+          node packages/create/dist/cli.js "$RUNNER_TEMP/my-phone" --template phone
+          cd "$RUNNER_TEMP/my-phone/web"
+          pnpm install --no-frozen-lockfile
+          pnpm build
+          test -f ../dist/index.html
+          test -f ../lua/sveltefx.lua
+          grep -q '^name "my-phone"$' ../fxmanifest.lua
   Benchmarks:
     permissions: {}
     runs-on: ubuntu-latest

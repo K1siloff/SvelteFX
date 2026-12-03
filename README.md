@@ -20,6 +20,7 @@ The goal is to preserve what makes Svelte powerful—compiled components, fine-g
 | [`@sveltefx/fivem-bridge`](packages/fivem-bridge) | Typed Lua ⇄ NUI communication: events (optionally applied once per frame), callbacks with timeouts and cancellation, runtime validation, per-frame stores, `sync` for states Lua resends whole, visibility and focus, page-ready handshake, browser mocks, inspector, and `createTestBridge` for tests. Its Lua 5.5 half is `lua/sveltefx.lua`.                                                                               |
 | [`@sveltefx/kit`](packages/kit)                   | NUI toolkit on top of the bridge: async data from Lua callbacks (cancellation, cache, stale-answer protection, optimistic updates), state with selectors, undo/redo and persistence in the resource KVP, typed router with guards and lazy pages, `KeepAlive`, `Portal`, virtual list/grid, keyboard menu, dialog, notifications, forms with Standard Schema, and an in-page DevTools panel with component tree and profiler. |
 | [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                                                                                                                                                                         |
+| [`@sveltefx/create`](packages/create)             | Creates a new resource from one of the examples below (`create-sveltefx my-hud --template kit`), renamed and with its dependencies resolved.                                                                                                                                                                                                                                                                                  |
 | [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                                                                                                                                                                               |
 | [`examples/kit`](examples/kit)                    | A complete resource using the kit: 2000-slot inventory, shop menu and settings in `KeepAlive` tabs, purchase dialog, notifications from Lua, settings in the KVP, DevTools with component tree and profiler.                                                                                                                                                                                                                  |
 | [`examples/phone`](examples/phone)                | A phone resource: messages with optimistic sending and replies from Lua, a bank app with transfers, settings in the KVP; routes loaded on first visit and kept mounted, dialog through a `Portal`.                                                                                                                                                                                                                            |
@@ -65,9 +66,10 @@ What a FiveM NUI page gets without adding libraries:
 | Virtual list, game menu, dialog, notifications               | kit                                          | none                                                                |
 | Component tree and profiler                                  | in-page DevTools (works inside FiveM)        | browser extension (not in NUI), or the standalone app over a socket |
 | Test helpers                                                 | `createTestBridge` (in-memory Lua side)      | `act()`, nothing for Lua                                            |
+| New project with its Lua side                                | `create-sveltefx` (three templates)          | `create-vite` (web page only)                                       |
 | Concurrent rendering priorities                              | not covered                                  | `useTransition`, `useDeferredValue`                                 |
 
-Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md).
+Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md).
 
 ## Measured performance
 
@@ -601,7 +603,9 @@ What exists today:
 packages/svelte/          forked Svelte compiler and runtime (upstream-derived)
 packages/fivem-bridge/    @sveltefx/fivem-bridge, with lua/sveltefx.lua
 packages/vite-plugin/     @sveltefx/vite
-examples/minimal/         complete FiveM resource
+packages/kit/             @sveltefx/kit
+packages/create/          @sveltefx/create (create-sveltefx)
+examples/                 complete FiveM resources: minimal, kit, phone
 benchmarks/nui/           SvelteFX vs Svelte vs React on NUI workloads
 docs/                     upstream tracking, compatibility, versioning, architecture, FiveM
 scripts/upstream-sync.mjs upstream status and merge
@@ -852,7 +856,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add virtualized list utilities.
 - [ ] Add animation and transition utilities.
 - [x] Add testing helpers.
-- [ ] Add starter templates.
+- [x] Add starter templates.
 - [x] Ensure optional packages are tree-shakeable.
 - [ ] Document package boundaries and dependency rules.
 

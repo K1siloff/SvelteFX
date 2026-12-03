@@ -18,6 +18,8 @@
 		"SvelteFX-Update.md",
 		"documentation/docs/",
 		"packages/**/dist/*.js",
+		// copied from examples/ by the build of @sveltefx/create
+		"packages/create/templates",
 		"packages/**/build/*.js",
 		"packages/**/npm/**/*",
 		"packages/**/config/*.js",
