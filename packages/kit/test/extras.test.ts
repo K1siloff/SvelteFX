@@ -122,6 +122,22 @@ describe('resource.optimistic', () => {
 		expect(resource.current.status).toBe('success');
 	});
 
+	it('commits on the current data, keeping changes made during the call', async () => {
+		const resource = createResource(async () => ['a']);
+		await resource.load();
+		let finish!: (value: string) => void;
+		const pending = 'b (sending)';
+		const done = resource.optimistic(
+			(list) => [...(list ?? []), pending],
+			() => new Promise<string>((resolve) => (finish = resolve)),
+			{ commit: (sent, list) => list.map((item) => (item === pending ? sent : item)) }
+		);
+		resource.mutate((list) => [...(list ?? []), 'reply']);
+		finish('b');
+		await done;
+		expect(resource.current.data).toEqual(['a', 'b', 'reply']);
+	});
+
 	it('reloads instead of restoring when the data changed meanwhile', async () => {
 		let server = [1];
 		const fetcher = vi.fn(async () => server);

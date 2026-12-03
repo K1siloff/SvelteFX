@@ -100,7 +100,8 @@ export interface Resource<T, A = void> extends ReadableValue<ResourceState<T>> {
 	invalidate(args?: A): void;
 	/**
 	 * Shows `update` at once, then runs `action` (usually a Lua callback). On success the data
-	 * stays (or becomes `commit(result, data)`); on failure the previous data comes back, or the
+	 * stays, or becomes `commit(result, data)` with the data as it is then (changes made during the
+	 * call included); on failure the previous data comes back, or the
 	 * resource reloads if something else changed it meanwhile, and the error is rethrown.
 	 *
 	 * ```ts
@@ -336,7 +337,9 @@ export function createResource<T, A = void>(
 				throw error;
 			}
 			const commit = optimistic_options.commit;
-			if (commit && state.current.data === shown) resource.mutate(commit(result, shown));
+			// Applied to the data as it is now: other changes made meanwhile (a message received during
+			// the call...) are kept.
+			if (commit) resource.mutate((data) => commit(result, data as T));
 			return result;
 		}
 	};
