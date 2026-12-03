@@ -6,7 +6,8 @@
   "scripts": {
     "bench": "node run.mjs",
     "overhead": "node overhead.mjs",
-    "soak": "node soak.mjs"
+    "soak": "node soak.mjs",
+    "profile": "node profile.mjs"
   },
   "devDependencies": {
     "playwright": "^1.62.0",

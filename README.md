@@ -783,9 +783,9 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add runtime regression tests.
 - [x] Add development-only reactive diagnostics.
 - [x] Add lifecycle leak detection utilities where feasible.
-- [ ] Investigate update scheduling improvements.
-- [ ] Investigate avoidable allocations.
-- [ ] Investigate DOM update hot paths.
+- [x] Investigate update scheduling improvements.
+- [x] Investigate avoidable allocations.
+- [x] Investigate DOM update hot paths.
 - [ ] Add benchmarks for each proposed runtime change.
 - [x] Verify cleanup of listeners and subscriptions.
 - [x] Document runtime-specific SvelteFX changes.

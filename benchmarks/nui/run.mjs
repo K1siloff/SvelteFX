@@ -438,47 +438,55 @@ function markdown({ env, sizes, results, startup }) {
 
 // ---------------------------------------------------------------- main
 
-const sizes = await build_apps();
-const servers = {};
-for (const app of APPS) servers[app] = await serve(path.join(here, 'apps', app, 'dist'));
-const url = (app) => `http://127.0.0.1:${servers[app].address().port}/`;
+// The functions above are shared with profile.mjs, which imports this file without running it.
+export { driver, open, serve, SCENARIOS, STACK_SCENARIOS };
 
-const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });
-const env = environment(browser);
-const results = {};
-const startup = {};
+async function main() {
+	const sizes = await build_apps();
+	const servers = {};
+	for (const app of APPS) servers[app] = await serve(path.join(here, 'apps', app, 'dist'));
+	const url = (app) => `http://127.0.0.1:${servers[app].address().port}/`;
 
-try {
-	for (const scenario of Object.keys(SCENARIOS).filter((s) => !ONLY || ONLY.includes(s))) {
-		const samples = Object.fromEntries(APPS.map((app) => [app, []]));
-		for (let run = 0; run < RUNS; run++) {
-			// rotate the order so no app always runs first (cold) or last
-			const order = APPS.map((_, i) => APPS[(i + run) % APPS.length]);
-			for (const app of order)
-				samples[app].push(await run_scenario(browser, url(app), scenario, app));
+	const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });
+	const env = environment(browser);
+	const results = {};
+	const startup = {};
+
+	try {
+		for (const scenario of Object.keys(SCENARIOS).filter((s) => !ONLY || ONLY.includes(s))) {
+			const samples = Object.fromEntries(APPS.map((app) => [app, []]));
+			for (let run = 0; run < RUNS; run++) {
+				// rotate the order so no app always runs first (cold) or last
+				const order = APPS.map((_, i) => APPS[(i + run) % APPS.length]);
+				for (const app of order)
+					samples[app].push(await run_scenario(browser, url(app), scenario, app));
+			}
+			results[scenario] = Object.fromEntries(APPS.map((app) => [app, summarize(samples[app])]));
+			console.log(
+				`${scenario}: ` +
+					APPS.map((a) => `${a} ${results[scenario][a].task.median.toFixed(1)} ms`).join(' | ')
+			);
 		}
-		results[scenario] = Object.fromEntries(APPS.map((app) => [app, summarize(samples[app])]));
-		console.log(
-			`${scenario}: ` +
-				APPS.map((a) => `${a} ${results[scenario][a].task.median.toFixed(1)} ms`).join(' | ')
-		);
+
+		const startup_samples = Object.fromEntries(APPS.map((app) => [app, []]));
+		for (let run = 0; run < RUNS; run++) {
+			for (const app of APPS) startup_samples[app].push(await run_startup(browser, url(app)));
+		}
+		for (const app of APPS) startup[app] = summarize(startup_samples[app]);
+	} finally {
+		await browser.close();
+		for (const server of Object.values(servers)) server.close();
 	}
 
-	const startup_samples = Object.fromEntries(APPS.map((app) => [app, []]));
-	for (let run = 0; run < RUNS; run++) {
-		for (const app of APPS) startup_samples[app].push(await run_startup(browser, url(app)));
-	}
-	for (const app of APPS) startup[app] = summarize(startup_samples[app]);
-} finally {
-	await browser.close();
-	for (const server of Object.values(servers)) server.close();
+	const out = path.join(here, 'results');
+	fs.mkdirSync(out, { recursive: true });
+	const report = { env, sizes, results, startup };
+	// A run limited with BENCH_ONLY never replaces the full results.
+	const base_name = ONLY ? 'partial' : 'latest';
+	fs.writeFileSync(path.join(out, `${base_name}.json`), JSON.stringify(report, null, '\t') + '\n');
+	fs.writeFileSync(path.join(out, `${base_name}.md`), markdown(report));
+	console.log(`\nwritten ${path.relative(process.cwd(), path.join(out, `${base_name}.md`))}`);
 }
 
-const out = path.join(here, 'results');
-fs.mkdirSync(out, { recursive: true });
-const report = { env, sizes, results, startup };
-// A run limited with BENCH_ONLY never replaces the full results.
-const base_name = ONLY ? 'partial' : 'latest';
-fs.writeFileSync(path.join(out, `${base_name}.json`), JSON.stringify(report, null, '\t') + '\n');
-fs.writeFileSync(path.join(out, `${base_name}.md`), markdown(report));
-console.log(`\nwritten ${path.relative(process.cwd(), path.join(out, `${base_name}.md`))}`);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+	await main();
