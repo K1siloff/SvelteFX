@@ -2,23 +2,24 @@
 
 What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge`](../fivem-bridge):
 
-| Need                              | Kit                                                                                                      | Built into Svelte 5 / React                                                      |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Data from a Lua callback          | `nuiResource`: states, cancellation, stale-answer protection, cache                                      | hand-written `fetch` + flags                                                     |
-| Settings that survive cache wipe  | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`                                        | `localStorage` (cleared with cache)                                              |
-| Undo / redo, snapshots            | `createState({ history })`                                                                               | none                                                                             |
-| 2000-slot inventory               | `VirtualList` (list or grid): only visible slots in the page                                             | none built in                                                                    |
-| Game-style menu                   | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items                                             | none                                                                             |
-| Confirm dialog                    | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI                                        | native `<dialog>`; Escape also closes the NUI                                    |
-| Toasts from Lua                   | `createNotifications().listen(bridge, 'notify')` + `Notifications`                                       | none                                                                             |
-| Forms                             | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)                                         | none                                                                             |
-| Phone apps that keep their state  | `KeepAlive`, `RouterView keep`: hidden pages stay mounted                                                | React `<Activity>`; none in Svelte                                               |
-| Content above everything else     | `Portal`: contexts, transitions and reactivity kept                                                      | React `createPortal`; none in Svelte                                             |
-| Optimistic updates                | `resource.optimistic(update, action)` with rollback                                                      | React `useOptimistic`; none in Svelte                                            |
-| Pages (phone, tablet, garage)     | `createRouter` + `RouterView`: typed paths, guards, lazy pages, Lua                                      | none (router libraries are separate)                                             |
-| Debugging inside the game         | `Devtools`: Lua messages, callbacks with timings, states, undo (F2)                                      | browser DevTools only                                                            |
-| Which component updates, how long | `Devtools` Components and Profiler tabs (development builds)                                             | React DevTools extension; none for Svelte 5                                      |
-| What a closed menu left running   | `installLeakDetection`: listeners, timers, frames, bridge subscriptions, with the line that created them | React `<StrictMode>` runs effects twice, without naming the leak; none in Svelte |
+| Need                                | Kit                                                                                                      | Built into Svelte 5 / React                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Data from a Lua callback            | `nuiResource`: states, cancellation, stale-answer protection, cache                                      | hand-written `fetch` + flags                                                     |
+| Settings that survive cache wipe    | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`                                        | `localStorage` (cleared with cache)                                              |
+| Undo / redo, snapshots              | `createState({ history })`                                                                               | none                                                                             |
+| 2000-slot inventory                 | `VirtualList` (list or grid): only visible slots in the page                                             | none built in                                                                    |
+| Game-style menu                     | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items                                             | none                                                                             |
+| Confirm dialog                      | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI                                        | native `<dialog>`; Escape also closes the NUI                                    |
+| Toasts from Lua                     | `createNotifications().listen(bridge, 'notify')` + `Notifications`                                       | none                                                                             |
+| Forms                               | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)                                         | none                                                                             |
+| Phone apps that keep their state    | `KeepAlive`, `RouterView keep`: hidden pages stay mounted                                                | React `<Activity>`; none in Svelte                                               |
+| Content above everything else       | `Portal`: contexts, transitions and reactivity kept                                                      | React `createPortal`; none in Svelte                                             |
+| Optimistic updates                  | `resource.optimistic(update, action)` with rollback                                                      | React `useOptimistic`; none in Svelte                                            |
+| Pages (phone, tablet, garage)       | `createRouter` + `RouterView`: typed paths, guards, lazy pages, Lua                                      | none (router libraries are separate)                                             |
+| Debugging inside the game           | `Devtools`: Lua messages, callbacks with timings, states, undo (F2)                                      | browser DevTools only                                                            |
+| Which component updates, how long   | `Devtools` Components and Profiler tabs (development builds)                                             | React DevTools extension; none for Svelte 5                                      |
+| Blur and liquid glass over the game | `glass` / `<Glass>`: WebGL, reads the game image                                                         | none: CSS `backdrop-filter` cannot see the game                                  |
+| What a closed menu left running     | `installLeakDetection`: listeners, timers, frames, bridge subscriptions, with the line that created them | React `<StrictMode>` runs effects twice, without naming the leak; none in Svelte |
 
 Third-party libraries cover some of these for the web; none of them knows the Lua side (callbacks, KVP, NUI focus). Everything works in a browser too (bridge mocks), and nothing is in the bundle unless imported.
 
@@ -248,6 +249,37 @@ Transitions that change only `opacity` and `transform`, which Chromium (and Five
 ```
 
 With `out:`, a leaving element gets `inert` and `pointer-events: none` at once: a dialog that fades out does not take the next click or the focus. `Dialog` and `Notifications` use these transitions. `$motion` is the current mode as a store (`full`, `reduced` or `none`), and `motionDuration(ms)` gives `0` when animations are off, for `Tween` or your own code.
+
+## Glass: `glass`, `<Glass>`
+
+In FiveM, CSS `backdrop-filter: blur()` does nothing: the NUI page is a transparent layer above the game, which is not part of the page, so there is nothing behind an element to blur. `glass` reads the game image in WebGL (the sequence of `CfxTexture`, used by screenshot-basic) and draws the glass under the element itself.
+
+```svelte
+<script lang="ts">
+  import { glass } from '@sveltefx/kit';
+  import Glass from '@sveltefx/kit/Glass.svelte';
+</script>
+
+<div use:glass>frosted (blur only)</div>
+<div use:glass={{ mode: 'liquid' }}>liquid glass</div>
+<Glass as="section" mode="lens" />
+```
+
+| `mode`           | Drawn as                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `blur` (default) | frosted glass: blur only                                                                         |
+| `liquid`         | iOS-like liquid glass: bulged edge that bends the game, chromatic aberration, highlights, shadow |
+| `lens`           | a whole dome that magnifies                                                                      |
+
+Each setting can be overridden per element: `blur` (px), `refraction` (px, 0: none), `bezel` (px), `light`, `shadow` (0 to 1), `saturation`, `brightness`, `fusion` (liquid merge with neighbours, px), `tint`. One shared WebGL canvas draws every glass element of the page; it starts with the first one and stops with the last. Engine options (`ior`, `dispersion`, `tintColor`, `temporal` smoothing, default settings of each mode...) go to `configureGlass()`; `glassEngine()` gives the running engine (`setLight`, `onFrame`).
+
+- Existing CSS `backdrop-filter` of the page is replaced too in FiveM (`autoBackdrop`), while an engine runs: `startGlass()` keeps one running on a page without `glass` elements.
+- Each glass element gets `data-glass-backdrop="bright"` or `"dark"` from the brightness of the game behind it, to keep text readable.
+- `<html>` gets `lg-active` while the engine draws, `lg-fivem` in FiveM, `lg-waiting` while no game image has arrived (loading screens: no black glass), and `lg-fallback` without WebGL (keep a CSS background for that case).
+- Black frames keep the last good image, the game image is hooked again after 3 s of black, the blur is smoothed over frames, and only the area covered by glass is computed (the blur runs at low resolution). Nothing runs when no glass element is visible.
+- Limits: 16 glass elements on screen at once; the glass shows the game, not another opaque NUI panel below; rotated elements are treated as their box.
+
+Outside FiveM there is no game image: `configureGlass({ source: canvas })` shows a canvas or an image instead (previews, tests). From the liquidglass-nui engine, ported to the kit.
 
 ## Router: `createRouter` / `RouterView`
 

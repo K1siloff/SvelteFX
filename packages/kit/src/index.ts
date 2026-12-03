@@ -98,3 +98,20 @@ export {
 	type LeakDetectionOptions,
 	type LeakKind
 } from './leaks.js';
+export {
+	configureGlass,
+	glass,
+	glassAttributes,
+	glassEngine,
+	GlassEngine,
+	GLASS_ATTRIBUTES,
+	GLASS_MODES,
+	isFiveM,
+	startGlass,
+	type GlassEngineOptions,
+	type GlassMode,
+	type GlassOptions,
+	type GlassProps,
+	type GlassSettings,
+	type GlassSource
+} from './glass.js';

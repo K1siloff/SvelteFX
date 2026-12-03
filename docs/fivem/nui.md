@@ -41,3 +41,7 @@ Consequences the bridge is designed around:
 
 - Behaviour in a running FiveM client has not been verified by an automated test. The Lua half is tested on a real Lua 5.5 VM with the natives mocked, and the page half in Chromium. A test in the game is listed in the roadmap (phase 8).
 - The exact Chromium version embedded by FiveM is not pinned here. `@sveltefx/vite` targets `es2022` by default; set `target` if your client build needs something older.
+
+## Blur behind a panel
+
+`backdrop-filter: blur()` blurs what the page draws behind an element. The game is not part of the page (the page is a transparent layer above it), so in FiveM it blurs nothing. The kit's `glass` reads the game image in WebGL (the `CfxTexture` sequence of `@citizenfx/three`, used by screenshot-basic) and draws frosted or liquid glass under the element: see [the kit README](../../packages/kit/README.md#glass-glass-glass).

@@ -3,6 +3,7 @@
 		createForm,
 		createNotifications,
 		createState,
+		glass,
 		kvpStorage,
 		motionPreference,
 		nuiResource,
@@ -88,7 +89,8 @@
 <Notifications {notifications} />
 
 {#if $visible}
-	<main class="panel" class:compact={$settings.compact}>
+	<!-- Frosted glass over the game in FiveM (CSS backdrop-filter cannot blur it). -->
+	<main class="panel" class:compact={$settings.compact} use:glass={{ blur: 18 }}>
 		<header>
 			<h1><Icon name="package" /> Inventory</h1>
 			<span class="money"><Icon name="wallet" /> {$money}$</span>
@@ -285,6 +287,11 @@
 		border-radius: 12px;
 		background: rgb(24 24 27 / 0.96);
 		box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+	}
+
+	/* In FiveM, once the glass engine draws the game behind it, the panel lets it through. */
+	:global(html.lg-fivem.lg-active) .panel {
+		background: rgb(24 24 27 / 0.68);
 	}
 
 	header {

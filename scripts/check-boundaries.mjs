@@ -12,7 +12,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 /** Public Svelte modules the kit may use; `svelte/internal` and the compiler stay off limits. */
 const SVELTE_PUBLIC =
-	/^svelte(\/(animate|easing|motion|reactivity|store|transition|events|attachments))?$/;
+	/^svelte(\/(action|animate|attachments|easing|elements|events|motion|reactivity|store|transition))?$/;
 const NODE = /^node:/;
 
 const RULES = [

@@ -36,7 +36,8 @@ const MARKERS = {
 	focus: 'function focusTrap',
 	motion: 'function currentMotion',
 	component_devtools: 'function installComponentDevtools',
-	leaks: 'function installLeakDetection'
+	leaks: 'function installLeakDetection',
+	glass: 'data-liquid-glass'
 };
 
 /** Each case: what it imports, what must be in the bundle, and its gzip budget in bytes. */
@@ -114,6 +115,13 @@ const CASES = [
 		has: ['leaks', 'component_devtools'],
 		// development only, like the component DevTools it builds on
 		budget: 4300
+	},
+	{
+		name: 'kit: glass',
+		code: `export { glass } from ${JSON.stringify(KIT)};`,
+		has: ['glass'],
+		// WebGL engine and shaders: only in pages that use glass
+		budget: 9600
 	}
 ];
 

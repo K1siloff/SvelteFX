@@ -57,6 +57,10 @@
       "svelte": "./dist/components/KeepAlive.svelte",
       "default": "./dist/components/KeepAlive.svelte"
     },
+    "./Glass.svelte": {
+      "svelte": "./dist/components/Glass.svelte",
+      "default": "./dist/components/Glass.svelte"
+    },
     "./Portal.svelte": {
       "svelte": "./dist/components/Portal.svelte",
       "default": "./dist/components/Portal.svelte"

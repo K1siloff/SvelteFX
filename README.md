@@ -63,6 +63,7 @@ What a FiveM NUI page gets without adding libraries:
 | Forms with schema validation                                 | `createForm` (Standard Schema)                                                  | form actions, no schema validation                                  |
 | Transitions and animations                                   | Svelte built-ins, kit `slideFx` / `popFx` / `flipFx` following a player setting | none stable (`<ViewTransition>` is experimental)                    |
 | Scoped CSS                                                   | Svelte built-in                                                                 | none                                                                |
+| Blur and liquid glass over the game                          | kit `glass`: WebGL reading the game image                                       | none (CSS `backdrop-filter` cannot see the game)                    |
 | Error boundaries                                             | `<svelte:boundary>`, kit `ErrorBoundary` with Retry                             | class components                                                    |
 | Page errors in the game console                              | `forwardErrors` prints them in F8                                               | none (CEF DevTools only)                                            |
 | Virtual list, game menu, dialog, notifications               | kit                                                                             | none                                                                |
