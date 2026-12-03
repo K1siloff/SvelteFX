@@ -128,6 +128,7 @@ Items that size themselves (messages, cards with text) take `estimateSize` inste
 - **Chat.** `reverse` starts at the last item, aligns a short conversation to the bottom and stays at the end while messages arrive or grow, until the player scrolls up; `scrollToEnd()` sticks it again.
 - **Scrolling to an item.** `scrollToIndex(i, { align: 'start' | 'center' | 'end' | 'nearest', smooth })`: sizes found on the way move the target, so it is corrected on the following frames until the item stands where asked (exact to the pixel for item 70,000 of 100,000, none measured beforehand). Also `scrollToOffset(px)`, `scrollToEnd()`, `getRange()`.
 - **Sticky headers.** `sticky={[0, 50, 120]}`: the header of the section in view stays at the top, pushed away by the next one.
+- **Overlay.** `overlay` is rendered once over the rows and scrolls with them, for what is placed by index rather than drawn in a row: a selection highlight that slides from row to row (`style:translate="0 {selected * 40}px"` with a transition), a drop marker.
 - **Also** `horizontal` (with `itemSize` or `estimateSize`, `width`), `keepMounted` (indices kept in the page out of view, a focused input), `onRangeChange`, `onEndReached` / `onStartReached` (once per item count, within `threshold` px, for infinite lists), padding on the list respected.
 
 `createVirtualizer()` is the layout without the component (custom renderers, canvas); `virtualRange()` the fixed-size computation.

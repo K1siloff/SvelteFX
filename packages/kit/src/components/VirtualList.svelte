@@ -53,6 +53,12 @@
 		children: Snippet<[T, number]>;
 		/** Shown when `items` is empty. */
 		empty?: Snippet;
+		/**
+		 * Rendered once over the rows and scrolling with them, for what is placed by index rather
+		 * than drawn in a row: a selection highlight that slides from row to row, a drop marker.
+		 * Position it absolutely; `0` is the top of the first item.
+		 */
+		overlay?: Snippet;
 		class?: string;
 		label?: string;
 	}
@@ -78,6 +84,7 @@
 		threshold,
 		children,
 		empty,
+		overlay,
 		class: class_name = '',
 		label
 	}: Props = $props();
@@ -511,6 +518,7 @@
 				<!-- eslint-disable-next-line svelte/require-each-key -->
 				{#each rendered as entry}{@render cell(entry)}{/each}
 			{/if}
+			{@render overlay?.()}
 		</div>
 	{/if}
 </div>

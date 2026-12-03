@@ -89,6 +89,29 @@ describe('VirtualList', () => {
 		expect(target.querySelector('[role="listitem"]')?.getAttribute('aria-setsize')).toBe('5000');
 	});
 
+	it('renders the overlay once, inside the scrolled rows', () => {
+		const overlay = createRawSnippet(() => ({
+			render: () => `<span class="highlight" style="position: absolute; top: 40px"></span>`
+		}));
+		const { target } = render(VirtualList, {
+			items,
+			itemHeight: 20,
+			height: 100,
+			overlay,
+			children: row
+		});
+		const highlights = target.querySelectorAll('.highlight');
+		expect(highlights).toHaveLength(1);
+		// a child of the rows container: it scrolls with the rows, not with the viewport
+		expect(highlights[0].parentElement?.getAttribute('role')).toBe('list');
+
+		const viewport = target.querySelector('.sfx-virtual') as HTMLElement;
+		Object.defineProperty(viewport, 'scrollTop', { value: 2000, writable: true });
+		viewport.dispatchEvent(new Event('scroll'));
+		flushSync();
+		expect(target.querySelectorAll('.highlight')).toHaveLength(1);
+	});
+
 	it('scrollToIndex() brings an item into view; key keeps rows with their items', () => {
 		const { target, instance } = render(VirtualList, {
 			items,
