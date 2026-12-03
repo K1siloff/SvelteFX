@@ -1,0 +1,41 @@
+{
+  "name": "@sveltefx/vite",
+  "version": "0.1.0",
+  "description": "Vite plugin that builds a Svelte app into a working FiveM NUI page",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/K1siloff/SvelteFX.git",
+    "directory": "packages/vite-plugin"
+  },
+  "keywords": [
+    "fivem",
+    "citizenfx",
+    "nui",
+    "vite-plugin",
+    "sveltefx"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "vite": ">=6.0.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.5"
+  }
+}
