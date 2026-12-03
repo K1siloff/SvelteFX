@@ -108,6 +108,11 @@ jobs:
         run: |
           python3 -m pip install --quiet "lupa>=2.5"
           pnpm test:lua
+      - name: type check the examples
+        run: |
+          for example in kit minimal; do
+            pnpm -C packages/kit exec svelte-check --workspace ../../examples/$example/web --tsconfig ./tsconfig.json --fail-on-warnings
+          done
       - name: build the example FiveM resource
         run: |
           pnpm build:examples
