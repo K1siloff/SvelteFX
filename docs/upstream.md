@@ -6,11 +6,11 @@ SvelteFX is a direct fork of [sveltejs/svelte](https://github.com/sveltejs/svelt
 
 The exact upstream commit is recorded in [`UPSTREAM`](../UPSTREAM) at the repository root:
 
-|                                |                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------- |
+|                                |                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------- |
 | Upstream commit                | `5a759b415` — fix: hydrate async components with CSS custom properties (#19356) |
-| Package version at that commit | `svelte@5.60.1`, plus 6 later upstream commits not yet released on npm |
-| Recorded on                    | 2026-12-03                                                                        |
+| Package version at that commit | `svelte@5.60.1`, plus 6 later upstream commits not yet released on npm          |
+| Recorded on                    | 2026-12-03                                                                      |
 
 Every SvelteFX release names the upstream commit it is built on, copied from `UPSTREAM`.
 
