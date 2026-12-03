@@ -14,6 +14,19 @@
 	import type { Bridge, InspectorEntry } from '@sveltefx/fivem-bridge';
 	import { untrack } from 'svelte';
 	import { devtoolsStates } from '../devtools.js';
+	import {
+		componentProfile,
+		componentTree,
+		installComponentDevtools,
+		refreshComponentTree,
+		resetProfile,
+		setProfiling,
+		type ComponentNode
+	} from '../component-devtools.js';
+
+	// Components created from now on are seen even if installComponentDevtools() was not called
+	// before mount (call it there to also see the first ones).
+	installComponentDevtools();
 
 	interface Props {
 		bridge?: Bridge<any>;
@@ -25,7 +38,7 @@
 
 	let { bridge, open = $bindable(false), toggleKey = 'F2', limit = 100 }: Props = $props();
 
-	type Tab = 'messages' | 'calls' | 'states';
+	type Tab = 'messages' | 'calls' | 'states' | 'components' | 'profiler';
 	let tab = $state<Tab>('messages');
 	let filter = $state('');
 	let paused = $state(false);
@@ -69,6 +82,7 @@
 		for (let i = entries.length - 1; i >= 0 && result.length < limit; i--) {
 			const entry = entries[i];
 			if (entry.id <= cleared_before) break;
+			if (tab !== 'messages' && tab !== 'calls') break;
 			if (MESSAGE_KINDS.has(entry.kind) !== (tab === 'messages')) continue;
 			if (needle && !entry.name.toLowerCase().includes(needle)) continue;
 			result.push(entry);
@@ -86,6 +100,25 @@
 		const average = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
 		const problems = recent.filter((e) => e.kind === 'error' || e.kind === 'invalid').length;
 		return { per_second, average, problems };
+	});
+
+	const is_devtools = (node: ComponentNode) =>
+		node.name === 'Devtools' && (node.file ?? '').includes('Devtools.svelte');
+	function filter_tree(nodes: readonly ComponentNode[], needle: string): ComponentNode[] {
+		const result: ComponentNode[] = [];
+		for (const node of nodes) {
+			if (is_devtools(node)) continue;
+			const children = filter_tree(node.children, needle);
+			if (!needle || node.name.toLowerCase().includes(needle) || children.length > 0) {
+				result.push({ ...node, children });
+			}
+		}
+		return result;
+	}
+	const visible_tree = $derived(filter_tree($componentTree, filter.trim().toLowerCase()));
+
+	$effect(() => {
+		if (open && tab === 'components') refreshComponentTree();
 	});
 
 	function preview(value: unknown): string {
@@ -114,6 +147,14 @@
 </script>
 
 <svelte:window {onkeydown} />
+
+{#snippet component_node(node: ComponentNode, depth: number)}
+	<div class="component" style:padding-left="{0.6 + depth * 0.9}rem" title={node.file ?? ''}>
+		<span class="tag">&lt;{node.name}&gt;</span>
+		{#if node.file}<span class="file">{node.file.split('/').slice(-2).join('/')}</span>{/if}
+	</div>
+	{#each node.children as child (child.id)}{@render component_node(child, depth + 1)}{/each}
+{/snippet}
 
 {#if open}
 	<section class="sfx-devtools" aria-label="SvelteFX DevTools">
@@ -170,7 +211,7 @@
 		</header>
 
 		<div class="tabs" role="tablist">
-			{#each [['messages', 'Messages'], ['calls', 'Calls'], ['states', 'States']] as [value, text] (value)}
+			{#each [['messages', 'Messages'], ['calls', 'Calls'], ['states', 'States'], ['components', 'Components'], ['profiler', 'Profiler']] as [value, text] (value)}
 				<button
 					type="button"
 					role="tab"
@@ -178,7 +219,7 @@
 					onclick={() => (tab = value as Tab)}>{text}</button
 				>
 			{/each}
-			{#if tab !== 'states'}
+			{#if tab === 'messages' || tab === 'calls' || tab === 'components'}
 				<input
 					type="search"
 					placeholder="Filter by name"
@@ -189,7 +230,47 @@
 		</div>
 
 		<div class="body">
-			{#if tab === 'states'}
+			{#if tab === 'components'}
+				{#each visible_tree as node (node.id)}
+					{@render component_node(node, 0)}
+				{:else}
+					<p class="empty">
+						No component seen yet. Call <code>installComponentDevtools()</code> before
+						<code>mount()</code>, in development.
+					</p>
+				{/each}
+			{:else if tab === 'profiler'}
+				<div class="profiler-bar">
+					<button type="button" onclick={() => setProfiling(!$componentProfile.recording)}>
+						{$componentProfile.recording ? 'Stop' : 'Record'}
+					</button>
+					<button type="button" onclick={resetProfile}>Reset</button>
+					<span class="stat">{$componentProfile.flushes} flushes</span>
+					<span class="stat">{$componentProfile.flushTime.toFixed(1)} ms total</span>
+					<span class="stat">{$componentProfile.maxFlush.toFixed(2)} ms max</span>
+				</div>
+				<table>
+					<thead>
+						<tr
+							><th>Component</th><th>Updates</th><th>Total ms</th><th>Avg ms</th><th>Max ms</th></tr
+						>
+					</thead>
+					<tbody>
+						{#each $componentProfile.components.slice(0, limit) as row (row.name + row.file)}
+							<tr title={row.file ?? ''}>
+								<td class="name">{row.name}</td>
+								<td>{row.updates}</td>
+								<td>{row.time.toFixed(2)}</td>
+								<td>{(row.time / row.updates).toFixed(3)}</td>
+								<td>{row.max.toFixed(2)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				{#if $componentProfile.components.length === 0}
+					<p class="empty">Press Record, use the page, then read which components update most.</p>
+				{/if}
+			{:else if tab === 'states'}
 				{#each states as entry (entry.name)}
 					<details open>
 						<summary>
@@ -409,6 +490,50 @@
 		overflow: auto;
 		background: #0b0d11;
 		border-radius: 0.25rem;
+	}
+
+	.component {
+		display: flex;
+		gap: 0.6rem;
+		padding-top: 0.1rem;
+		padding-bottom: 0.1rem;
+		white-space: nowrap;
+	}
+
+	.tag {
+		color: #c084fc;
+	}
+
+	.file {
+		color: #7b8394;
+	}
+
+	.profiler-bar {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		padding: 0.3rem 0.6rem;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th,
+	td {
+		padding: 0.15rem 0.6rem;
+		text-align: right;
+	}
+
+	th:first-child,
+	td:first-child {
+		text-align: left;
+	}
+
+	th {
+		color: #7b8394;
+		font-weight: normal;
 	}
 
 	.empty {

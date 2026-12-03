@@ -66,7 +66,13 @@ function sveltefx_components() {
 		name: 'sveltefx:components',
 		transform(code, id) {
 			if (!id.endsWith('.svelte')) return;
-			const result = compile(code, { filename: id, generate: 'client', css: 'injected' });
+			// `*.dev.svelte` test fixtures are compiled as in development (DevTools hooks).
+			const result = compile(code, {
+				filename: id,
+				generate: 'client',
+				css: 'injected',
+				dev: id.endsWith('.dev.svelte')
+			});
 			return { code: result.js.code, map: result.js.map };
 		}
 	};

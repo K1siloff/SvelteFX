@@ -2,17 +2,19 @@
 
 What a FiveM NUI page needs beyond components, built on [`@sveltefx/fivem-bridge`](../fivem-bridge):
 
-| Need                             | Kit                                                                 | Built into Svelte 5 / React                   |
-| -------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
-| Data from a Lua callback         | `nuiResource`: states, cancellation, stale-answer protection, cache | hand-written `fetch` + flags                  |
-| Settings that survive cache wipe | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`   | `localStorage` (cleared with cache)           |
-| Undo / redo, snapshots           | `createState({ history })`                                          | none                                          |
-| 2000-slot inventory              | `VirtualList` (list or grid): only visible slots in the page        | none built in                                 |
-| Game-style menu                  | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items        | none                                          |
-| Confirm dialog                   | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI   | native `<dialog>`; Escape also closes the NUI |
-| Toasts from Lua                  | `createNotifications().listen(bridge, 'notify')` + `Notifications`  | none                                          |
-| Forms                            | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)    | none                                          |
-| Debugging inside the game        | `Devtools`: Lua messages, callbacks with timings, states, undo (F2) | browser DevTools only                         |
+| Need                              | Kit                                                                 | Built into Svelte 5 / React                   |
+| --------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| Data from a Lua callback          | `nuiResource`: states, cancellation, stale-answer protection, cache | hand-written `fetch` + flags                  |
+| Settings that survive cache wipe  | `createState` + `kvpStorage`: resource KVP through `sveltefx.lua`   | `localStorage` (cleared with cache)           |
+| Undo / redo, snapshots            | `createState({ history })`                                          | none                                          |
+| 2000-slot inventory               | `VirtualList` (list or grid): only visible slots in the page        | none built in                                 |
+| Game-style menu                   | `Menu`: arrows / W-S, Enter, Backspace, skips disabled items        | none                                          |
+| Confirm dialog                    | `Dialog`: focus trap, Escape closes the dialog, not the whole NUI   | native `<dialog>`; Escape also closes the NUI |
+| Toasts from Lua                   | `createNotifications().listen(bridge, 'notify')` + `Notifications`  | none                                          |
+| Forms                             | `createForm` with any Standard Schema (Zod, Valibot, ArkType...)    | none                                          |
+| Pages (phone, tablet, garage)     | `createRouter` + `RouterView`: typed paths, guards, lazy pages, Lua | none (router libraries are separate)          |
+| Debugging inside the game         | `Devtools`: Lua messages, callbacks with timings, states, undo (F2) | browser DevTools only                         |
+| Which component updates, how long | `Devtools` Components and Profiler tabs (development builds)        | React DevTools extension; none for Svelte 5   |
 
 Third-party libraries cover some of these for the web; none of them knows the Lua side (callbacks, KVP, NUI focus). Everything works in a browser too (bridge mocks), and nothing is in the bundle unless imported.
 
@@ -135,6 +137,45 @@ notifications.push({ message: 'Low fuel', type: 'warning', id: 'fuel' }); // sam
 ```
 
 F2 (`toggleKey`) opens it: Lua messages (including dropped and invalid ones), NUI callbacks with their round-trip time, errors, messages per second, and every named state with undo / redo. The bridge needs `inspect: true`. With the dynamic import above it is not in production builds.
+
+The **Components** and **Profiler** tabs need the SvelteFX runtime's development hook, connected before `mount()`:
+
+```ts
+import { installComponentDevtools } from '@sveltefx/kit';
+
+if (import.meta.env.DEV) installComponentDevtools();
+mount(App, { target: document.body });
+```
+
+Components shows the live component tree with source files. Profiler records, per component, how many effect and template updates ran and how long they took, plus every flush (count, total, slowest). Production builds of the runtime never call the hook. The same data is available as stores (`componentTree`, `componentProfile`, `setProfiling`, `resetProfile`) to build your own overlay.
+
+## Router: `createRouter` / `RouterView`
+
+```svelte
+<script lang="ts">
+  import { createRouter, link } from '@sveltefx/kit';
+  import RouterView from '@sveltefx/kit/RouterView.svelte';
+
+  const router = createRouter({
+    routes: {
+      '/': Home,
+      '/inventory/:slot': Slot,
+      '/bank': { component: Bank, guard: () => (player.loggedIn ? true : '/login') },
+      '/garage': { load: () => import('./Garage.svelte') },
+      '*': NotFound
+    }
+  });
+  router.listen(bridge, 'router:navigate'); // SvelteFX.send("router:navigate", "/garage")
+</script>
+
+<a href={router.path('/inventory/:slot', { slot: 3 })} use:link={router}>Slot 3</a>
+<button onclick={() => router.back()}>Back</button>
+<RouterView {router}>
+  {#snippet loading()}<p>Loading</p>{/snippet}
+</RouterView>
+```
+
+In memory, not in the URL: the NUI page has one address and the game owns the history. Static routes win over parameters, wildcards come last. `path()` is typed from the patterns (a missing parameter is a type error). Guards can refuse (`false`) or redirect (a path), synchronously or not; a newer navigation cancels an older one still waiting. `back()` / `forward()` keep 50 entries (`history`). Pages receive `params` and `query` as props and stay mounted when only the params change.
 
 ## Forms: `createForm`
 

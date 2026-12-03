@@ -54,3 +54,14 @@ export {
 	type Router,
 	type RouterOptions
 } from './router.js';
+export {
+	componentProfile,
+	componentTree,
+	installComponentDevtools,
+	refreshComponentTree,
+	resetProfile,
+	setProfiling,
+	type ComponentNode,
+	type ComponentProfile,
+	type Profile
+} from './component-devtools.js';
