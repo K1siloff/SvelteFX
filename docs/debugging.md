@@ -35,6 +35,7 @@ Most of the work happens in a normal browser; the game is for checking what only
 - With `forwardErrors(bridge)` (all the examples call it), page errors are printed in the F8 console with their first stack frames, next to the Lua errors: no need to open the DevTools to see that something broke. `SvelteFX.onPageError` gets them in Lua too.
 - The client console command `nui_devtools` opens Chromium's DevTools for NUI pages: the same Console, Network (NUI callbacks are `fetch` requests to `https://<resource>/<name>`) and Performance panels as in a browser. The in-page `Devtools` panel works there too.
 - `restart <resource>` reloads the page and the Lua side together. `sveltefx.lua` releases NUI focus when the resource stops, so a crash or restart does not leave the cursor stuck.
+- Reloading only the page (Ctrl+R in `nui_devtools`, or after a CEF crash) keeps the Lua side running: when the new page calls `bridge.ready()`, `sveltefx.lua` tells it whether it is shown (resources that use `SvelteFX.setVisible`), so a page that was open comes back open instead of leaving the focus on an empty screen. Messages sent while it reloaded are lost: send the current state again in `SvelteFX.onReady`, which runs after every page load.
 - Messages sent before the page is ready are held by `sveltefx.lua` until `bridge.ready()`; if nothing arrives, check that the page calls it once mounted.
 - Escape: the page asks Lua to close (`SvelteFX.onClose`); an open `Dialog` takes Escape first, so Escape closes the dialog, not the whole NUI.
 

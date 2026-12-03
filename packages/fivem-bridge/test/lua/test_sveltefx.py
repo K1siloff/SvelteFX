@@ -216,6 +216,28 @@ def set_visible_and_close_manage_focus():
 
 
 @test
+def a_reloaded_page_learns_whether_it_is_shown():
+    env = FiveM()
+    env.nui_call("sfx:ready")
+    env.sfx.setVisible(True)
+    # the page reloads (nui_devtools, CEF crash): Lua still shows it and holds the focus
+    env.messages.clear()
+    env.nui_call("sfx:ready")
+    assert env.messages == [{"__sfx": 1, "action": "sfx:visible", "data": True, "seq": 2}]
+    assert env.focus[-1] == (True, True)
+    env.sfx.setVisible(False)
+    env.messages.clear()
+    env.nui_call("sfx:ready")
+    assert env.messages == [{"__sfx": 1, "action": "sfx:visible", "data": False, "seq": 4}]
+
+    # a resource that never calls setVisible (an always-visible HUD) is left alone
+    hud = FiveM()
+    hud.nui_call("sfx:ready")
+    hud.nui_call("sfx:ready")
+    assert hud.messages == []
+
+
+@test
 def releases_focus_when_the_resource_stops():
     env = FiveM()
     env.sfx.setVisible(True)

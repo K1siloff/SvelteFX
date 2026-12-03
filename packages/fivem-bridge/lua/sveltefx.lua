@@ -26,6 +26,7 @@ local ready_handlers = {}
 local close_handlers = {}
 local page_error_handlers = {}
 local visible = false
+local visibility_used = false -- whether this resource shows its page with setVisible
 local focus_options = { focus = true, cursor = true, keepInput = false }
 local storage_enabled = false
 
@@ -174,6 +175,7 @@ end
 ---@param options? { focus?: boolean, cursor?: boolean, keepInput?: boolean }
 function SvelteFX.setVisible(state, options)
     visible = state == true
+    visibility_used = true
     if options then
         if options.focus ~= nil then focus_options.focus = options.focus end
         if options.cursor ~= nil then focus_options.cursor = options.cursor end
@@ -250,6 +252,10 @@ RegisterNUICallback(READY, function(_, cb)
     for i = 1, #pending do
         SendNUIMessage(pending[i])
     end
+    -- A page reloaded without the resource (nui_devtools, a CEF crash) starts hidden while Lua
+    -- may still hold the NUI focus: tell it whether it is shown, or the player keeps a cursor
+    -- with nothing on screen to close.
+    if visibility_used then SvelteFX.send(VISIBLE, visible) end
     reply_ok(cb, { resource = resource, protocol = PROTOCOL })
     run_all(ready_handlers, "onReady")
 end)

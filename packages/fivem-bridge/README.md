@@ -154,7 +154,7 @@ end)
 {/if}
 ```
 
-`visible.close()` and the close keys hide the page and tell Lua, which releases the NUI focus. A key already handled by the page (`event.preventDefault()`, as the kit's `Dialog` does for Escape) does not close it. If the resource stops while the UI has focus, `sveltefx.lua` releases it so the player is never left stuck.
+`visible.close()` and the close keys hide the page and tell Lua, which releases the NUI focus. A key already handled by the page (`event.preventDefault()`, as the kit's `Dialog` does for Escape) does not close it. If the resource stops while the UI has focus, `sveltefx.lua` releases it so the player is never left stuck; if only the page reloads (`nui_devtools`, a CEF crash), the new page is told on `ready()` whether Lua shows it, so it comes back open instead of leaving the focus on an empty screen.
 
 ## Page lifecycle
 
