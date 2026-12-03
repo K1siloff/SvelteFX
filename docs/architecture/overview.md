@@ -29,6 +29,8 @@ FiveM-specific behaviour lives in the integration packages, never in the compile
 | Public modules               | `src/store`, `src/reactivity`, `src/motion`, `src/transition`… | `svelte/store`, `svelte/reactivity`, …                                                      |
 | Messages                     | `messages/`                                                    | error and warning texts; `pnpm build` generates `errors.js`/`warnings.js` from them         |
 
+What a compiled component looks like, and what each runtime call costs: [compiled-output.md](compiled-output.md).
+
 Upstream's own internal documentation is kept in `documentation/internals`, notably [`reactivity-overview.md`](../../documentation/internals/reactivity-overview.md) for batches, views and forks.
 
 ## Integration: `packages/fivem-bridge`
