@@ -2,13 +2,13 @@
 
 ## Supported targets
 
-| Target                                                      | Status                                                                                                                                                        |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FiveM for **GTA V Enhanced**, client scripts in **Lua 5.5** | Supported. `sveltefx.lua` uses Lua 5.5 syntax (`global` declarations).                                                                                        |
-| FiveM for GTA V Legacy (Lua 5.4)                            | Not supported by `sveltefx.lua`: Lua 5.4 rejects its `global` declarations. The TypeScript half and plain `{ action, data }` messages work with any Lua side. |
-| RedM, other CitizenFX games                                 | Not tested.                                                                                                                                                   |
+| Target                                                      | Status                                                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| FiveM for **GTA V Enhanced**, client scripts in **Lua 5.5** | Supported. `sveltefx.lua` uses Lua 5.5 syntax (`global` declarations).                                                           |
+| FiveM for GTA V Legacy (Lua 5.4)                            | Supported with `sveltefx.legacy.lua`, the same bridge without the `global` declarations Lua 5.4 rejects. Tested on a Lua 5.4 VM. |
+| RedM, other CitizenFX games                                 | Not tested.                                                                                                                      |
 
-The TypeScript half runs in the NUI page and does not depend on the game build.
+The TypeScript half runs in the NUI page and does not depend on the game build. What differs between the two builds of the game: [runtimes.md](runtimes.md).
 
 ### Lua 5.5 in practice
 
@@ -40,7 +40,7 @@ Consequences the bridge is designed around:
 ## Not covered yet
 
 - Behaviour in a running FiveM client has not been verified by an automated test. The Lua half is tested on a real Lua 5.5 VM with the natives mocked, and the page half in Chromium. A test in the game is listed in the roadmap (phase 8).
-- The exact Chromium version embedded by FiveM is not pinned here. `@sveltefx/vite` targets `es2022` by default; set `target` if your client build needs something older.
+- The exact Chromium version embedded by FiveM is not pinned here. `@sveltefx/vite` assumes Chromium 103 (`chromium` option): it lowers CSS for it and warns about newer features. Check yours with `navigator.userAgent` in the NUI DevTools and set `chromium` to match.
 
 ## Blur behind a panel
 

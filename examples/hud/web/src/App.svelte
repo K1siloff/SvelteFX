@@ -75,7 +75,7 @@
 		position: absolute;
 		top: 16px;
 		left: 50%;
-		translate: -50% 0;
+		transform: translateX(-50%);
 	}
 
 	/* right of the minimap, which takes about 16% of a 16:9 screen */

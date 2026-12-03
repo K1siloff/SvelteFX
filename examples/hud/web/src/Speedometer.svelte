@@ -68,7 +68,7 @@
 	.gauge {
 		position: absolute;
 		inset: 10px;
-		rotate: 135deg;
+		transform: rotate(135deg);
 	}
 
 	.gauge circle {
@@ -127,7 +127,7 @@
 		position: absolute;
 		left: 50%;
 		bottom: 2px;
-		translate: -50% 0;
+		transform: translateX(-50%);
 		display: flex;
 		align-items: center;
 		gap: 8px;

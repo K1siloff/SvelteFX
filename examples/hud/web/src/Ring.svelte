@@ -53,7 +53,7 @@
 	svg {
 		position: absolute;
 		inset: 0;
-		rotate: -90deg;
+		transform: rotate(-90deg);
 	}
 
 	circle {

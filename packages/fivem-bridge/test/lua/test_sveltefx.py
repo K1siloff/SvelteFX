@@ -1,22 +1,45 @@
 """Tests for lua/sveltefx.lua on a real Lua 5.5 VM (lupa), with the FiveM natives it uses mocked.
 
 Run: python packages/fivem-bridge/test/lua/test_sveltefx.py
-Requires: pip install "lupa>=2.5" (ships the lua55 runtime).
+     python packages/fivem-bridge/test/lua/test_sveltefx.py --legacy
+       the same tests for lua/sveltefx.legacy.lua (GTA V Legacy) on a Lua 5.4 VM; `global`
+       declarations in test code and in the examples are removed first, as Lua 5.4 has none.
+Requires: pip install "lupa>=2.5" (ships the lua55 and lua54 runtimes).
 """
 
 import pathlib
+import re
 import sys
 import traceback
 
-from lupa import lua55
+from lupa import lua54, lua55
 
-SOURCE = (pathlib.Path(__file__).resolve().parents[2] / "lua" / "sveltefx.lua").read_text(encoding="utf-8")
+LEGACY = "--legacy" in sys.argv
+LUA = lua54 if LEGACY else lua55
+LUA_DIR = pathlib.Path(__file__).resolve().parents[2] / "lua"
+SOURCE = (LUA_DIR / ("sveltefx.legacy.lua" if LEGACY else "sveltefx.lua")).read_text(encoding="utf-8")
+GLOBAL_DECLARATION = re.compile(r"^[ \t]*global\b[^\n]*$", re.M)
+
+
+class Runtime:
+    """A lupa runtime. On Lua 5.4, `global` declarations are removed from the code it runs."""
+
+    def __init__(self):
+        self.runtime = LUA.LuaRuntime(unpack_returned_tuples=True)
+
+    def execute(self, code, *args):
+        if LEGACY:
+            code = GLOBAL_DECLARATION.sub("", code)
+        return self.runtime.execute(code, *args)
+
+    def __getattr__(self, name):
+        return getattr(self.runtime, name)
 EXAMPLES = pathlib.Path(__file__).resolve().parents[4] / "examples"
 
 
 def to_py(value):
     """Converts Lua tables to dicts/lists recursively."""
-    if lua55.lua_type(value) == "table":
+    if LUA.lua_type(value) == "table":
         keys = list(value.keys())
         if keys and all(isinstance(k, int) for k in keys) and sorted(keys) == list(range(1, len(keys) + 1)):
             return [to_py(value[k]) for k in sorted(keys)]
@@ -28,7 +51,7 @@ class FiveM:
     """A fresh Lua 5.5 VM with mocked natives and sveltefx.lua loaded."""
 
     def __init__(self):
-        self.lua = lua55.LuaRuntime(unpack_returned_tuples=True)
+        self.lua = Runtime()
         self.messages = []
         self.callbacks = {}
         self.events = {}
@@ -100,14 +123,18 @@ def test(fn):
 @test
 def compiles_as_lua_5_5_and_only_declares_SvelteFX():
     env = FiveM()
-    assert env.lua.eval("_VERSION") == "Lua 5.5"
+    assert env.lua.eval("_VERSION") == ("Lua 5.4" if LEGACY else "Lua 5.5")
     assert env.sfx.protocol == 1 and env.sfx.resource == "demo"
     assert set(env.callbacks) == {"sfx:ready", "sfx:close", "sfx:error"}
     assert "onResourceStop" in env.events
+    if LEGACY:
+        # the generated file is up to date with sveltefx.lua, and has no Lua 5.5 syntax left
+        assert "global" not in [line.split(" ")[0] for line in SOURCE.splitlines()]
+        return
     # Any other global assignment in the file would have been rejected at compile time:
     try:
         lua55.LuaRuntime().execute("global X\nglobal<const> *\nY = 1")
-    except lua55.LuaSyntaxError:
+    except LUA.LuaSyntaxError:
         pass
     else:
         raise AssertionError("global<const> * should reject undeclared assignments")
@@ -248,12 +275,40 @@ def releases_focus_when_the_resource_stops():
 
 
 @test
+def a_restarted_resource_starts_clean_and_keeps_its_storage():
+    # `restart demo` while the page is open with the cursor, with a message still queued
+    env = FiveM()
+    env.sfx.enableStorage()
+    env.nui_call("sfx:ready")
+    env.sfx.setVisible(True)
+    env.nui_call("sfx:kvp:set", env.lua.table_from({"key": "settings", "value": '{"v":2}'}))
+    env.sfx.queue("hud:speed", 42)
+    env.events["onResourceStop"]("demo")
+    assert env.focus[-1] == (False, False) and env.keep_input[-1] is False
+
+    # FiveM starts the resource again: a new Lua state, a new page, the same KVP
+    after = FiveM()
+    after.kvp = env.kvp
+    after.sfx.enableStorage()
+    assert after.sfx.isVisible() is False and after.sfx.isReady() is False
+    assert after.focus == []  # the new instance does not touch the focus until asked
+    after.sfx.send("hud:speed", 10)
+    assert after.messages == []  # held until the new page is ready
+    after.run_timers()  # the old instance's queued tick never reaches the new state
+    assert after.messages == []
+    after.nui_call("sfx:ready")
+    assert after.messages == [{"__sfx": 1, "action": "hud:speed", "data": 10, "seq": 1}]
+    stored = after.nui_call("sfx:kvp:get", after.lua.table_from({"key": "settings"}))
+    assert stored == [{"__sfx": 1, "ok": True, "data": '{"v":2}'}]
+
+
+@test
 def rejects_bad_arguments():
     env = FiveM()
     for code in ("SvelteFX.send('', 1)", "SvelteFX.send(nil, 1)", "SvelteFX.register('x', 42)"):
         try:
             env.lua.execute(code)
-        except lua55.LuaError as error:
+        except LUA.LuaError as error:
             assert "SvelteFX." in str(error)
         else:
             raise AssertionError(f"{code} should fail")

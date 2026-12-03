@@ -1,0 +1,43 @@
+name: Upstream watch
+
+# Every Monday, lists the sveltejs/svelte commits that SvelteFX does not have yet and keeps one
+# issue ("Upstream Svelte updates") up to date with them, sorted by what they change for NUI.
+# Nothing is merged automatically: see scripts/upstream-sync.mjs and docs/upstream.md.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: List upstream commits
+        run: node scripts/upstream-watch.mjs --markdown > upstream.md
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='Upstream Svelte updates'
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if grep -q '^SvelteFX is up to date' upstream.md; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "$(cat upstream.md)"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue edit "$number" --body-file upstream.md
+          else
+            gh issue create --title "$title" --body-file upstream.md
+          fi

@@ -78,29 +78,31 @@ What a FiveM NUI page gets without adding libraries:
 | New project with its Lua side                                | `create-sveltefx` (three templates)                                             | `create-vite` (web page only)                                       |
 | Concurrent rendering priorities                              | not covered                                                                     | `useTransition`, `useDeferredValue`                                 |
 
-Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md); package boundaries: [`docs/packages.md`](docs/packages.md).
+Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md); package boundaries: [`docs/packages.md`](docs/packages.md). Moving an existing NUI (React or Svelte): [`docs/migration.md`](docs/migration.md); GTA V Enhanced and Legacy: [`docs/fivem/runtimes.md`](docs/fivem/runtimes.md).
 
 ## Measured performance
 
-Main-thread time while each scenario runs, in ms (median of 7 runs in headless Chromium; lower is better). Each scenario ends by checking that the page shows exactly the expected final state.
+Main-thread time while each scenario runs, in ms (median of 11 runs in headless Chromium; lower is better). Each scenario ends by checking that the page shows exactly the expected final state. **SvelteFX runtime only** is the Svelte app of the benchmark, file for file, built with the SvelteFX compiler and runtime but without the bridge: it isolates what the fork itself changes.
 
-| Scenario                                                     | SvelteFX  | Svelte 5.60.0 | React 19.3.1 |
-| ------------------------------------------------------------ | --------- | ------------- | ------------ |
-| HUD, 8 fields, 1 message each per frame                      | **76.3**  | 84.4          | 106.0        |
-| HUD, 4 messages per field per frame                          | **116.8** | 156.7         | 208.7        |
-| HUD, full stack (each app gets what its Lua side sends)      | **67.4**  | 86.1          | 110.4        |
-| Inventory, 4 slot patches per frame                          | **227.1** | 228.9         | 268.3        |
-| Inventory patches, full stack (each app gets what Lua sends) | **225.9** | 228.6         | 268.4        |
-| Inventory of 500 slots resent whole every frame              | **61.4**  | 124.1         | 65.4         |
-| 100-row panel opened/closed every frame                      | **168.8** | 176.7         | 181.1        |
-| JS bundle of the benchmark app, gzip (kB)                    | 19.2      | **15.0**      | 68.1         |
-| Mounted after navigation (ms)                                | 11.9      | **11.3**      | 24.1         |
+| Scenario                                                     | SvelteFX  | SvelteFX runtime only | Svelte 5.60.0 | React 19.3.1 |
+| ------------------------------------------------------------ | --------- | --------------------- | ------------- | ------------ |
+| HUD, 8 fields, 1 message each per frame                      | **95.0**  | 96.2                  | 99.6          | 118.6        |
+| HUD, 4 messages per field per frame                          | **126.9** | 155.9                 | 165.3         | 218.5        |
+| HUD, full stack (each app gets what its Lua side sends)      | **76.2**  | 92.7                  | 93.6          | 113.5        |
+| Inventory, 4 slot patches per frame                          | **243.9** | 245.7                 | 244.4         | 284.3        |
+| Inventory patches, full stack (each app gets what Lua sends) | **244.1** | 248.8                 | 244.5         | 284.7        |
+| Inventory of 500 slots resent whole every frame              | **65.5**  | 135.3                 | 130.5         | 69.8         |
+| 100-row panel opened/closed every frame                      | **180.0** | 184.0                 | 185.5         | 190.1        |
+| JS bundle of the benchmark app, gzip (kB)                    | 19.6      | **14.9**              | 15.0          | 68.1         |
+| Mounted after navigation (ms)                                | 11.7      | 11.5                  | **11.0**      | 23.3         |
 
 SvelteFX has the best median in every scenario. Where it is clearly ahead, the gain comes from the bridge: updates applied at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte). The SvelteFX app writes HUD values straight into `$state` with `bridge.on(..., { coalesce: 'frame' })`, like the Svelte app does, without stores.
 
+The runtime alone performs like npm Svelte (its column stays within run-to-run variation of Svelte's everywhere) and is slightly smaller: 14.9 kB gzip against 15.0, because it includes upstream fixes merged after the 5.60.0 release. Its compiler output is identical to upstream at the same commit ([compiler comparison](benchmarks/compiler/results.md)).
+
 Within run-to-run variation (ranges overlap, treat as ties): `inventory-patch` and `inventory-stack` against Svelte, `open-close`, and `inventory-replace` against React with memoised rows.
 
-Not ahead of Svelte: bundle size and mount time (mount ranges overlap: 11.3–13.2 vs 9.9–13.5 ms). The extra 4.2 kB gzip is the bridge (validation, typed calls, timeouts, mocks, `sync`, inspector), which a bare `message` listener does not have; the forked runtime itself is the size of npm Svelte's. Each app is built with the same Vite settings.
+Not ahead of Svelte: mount time (ranges overlap: 10.8–12.3 vs 9.7–12.6 ms) and the bundle of the full SvelteFX app. Its extra 4.6 kB gzip is the bridge (validation, typed calls, timeouts, mocks, `sync`, inspector), which a bare `message` listener does not have; [output-size.md](docs/architecture/output-size.md) shows where those bytes go and how to cut them. Each app is built with the same Vite settings.
 
 Environment: AMD Ryzen 7 9800X3D 8-Core Processor, Windows_NT 10.0.26300 (x64), Chromium 151.0.7922.34 (headless, Playwright), Node v26.11.1. Full tables, min–max ranges, script and layout times: [`benchmarks/nui/results/latest.md`](benchmarks/nui/results/latest.md); raw data: [`latest.json`](benchmarks/nui/results/latest.json); method: [`benchmarks/nui/run.mjs`](benchmarks/nui/run.mjs). Run it yourself with `pnpm bench:nui`.
 
@@ -759,10 +761,10 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 - [x] Create compiler regression tests for the fork.
 - [x] Verify standard Svelte 5 syntax and Runes behavior.
-- [ ] Add SvelteFX-specific diagnostics where useful.
+- [x] Add SvelteFX-specific diagnostics where useful.
 - [ ] Improve error messages and source locations where feasible.
 - [x] Add optional development metadata for DevTools.
-- [ ] Investigate generated-code size.
+- [x] Investigate generated-code size.
 - [x] Benchmark compiler output against upstream.
 - [ ] Investigate safe compile-time optimizations.
 - [ ] Add tests for every compiler optimization.
@@ -775,10 +777,10 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** improve runtime observability, lifecycle reliability, and update behavior without regressing correctness.
 
-- [ ] Map reactive dependency tracking.
-- [ ] Map invalidation and scheduling behavior.
-- [ ] Map component lifecycle and teardown paths.
-- [ ] Add runtime regression tests.
+- [x] Map reactive dependency tracking.
+- [x] Map invalidation and scheduling behavior.
+- [x] Map component lifecycle and teardown paths.
+- [x] Add runtime regression tests.
 - [x] Add development-only reactive diagnostics.
 - [x] Add lifecycle leak detection utilities where feasible.
 - [ ] Investigate update scheduling improvements.
@@ -786,7 +788,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [ ] Investigate DOM update hot paths.
 - [ ] Add benchmarks for each proposed runtime change.
 - [x] Verify cleanup of listeners and subscriptions.
-- [ ] Document runtime-specific SvelteFX changes.
+- [x] Document runtime-specific SvelteFX changes.
 
 **Exit criteria:** runtime modifications are covered by tests and show measurable improvements or provide a clearly justified capability.
 
@@ -865,7 +867,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add Vite integration and build examples.
 - [x] Add resource manifest examples.
 - [ ] Test in an actual FiveM environment.
-- [ ] Document Enhanced and Legacy runtime considerations separately.
+- [x] Document Enhanced and Legacy runtime considerations separately.
 
 **Exit criteria:** a sample FiveM resource can use SvelteFX for its NUI, communicate with Lua, and clean up its subscriptions and callbacks correctly.
 
@@ -900,7 +902,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Test high-frequency state updates.
 - [x] Test large lists and tables.
 - [x] Test repeated UI open/close cycles.
-- [ ] Test resource restarts and cleanup.
+- [x] Test resource restarts and cleanup.
 - [x] Test long-running sessions.
 - [x] Measure bundle size and initial load time.
 - [x] Measure reactive update performance.
@@ -918,14 +920,14 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 - [ ] Finalize public APIs.
 - [ ] Finalize compatibility policy.
-- [ ] Complete migration documentation.
+- [x] Complete migration documentation.
 - [ ] Complete API documentation.
 - [ ] Publish installation and setup guides.
 - [ ] Publish example resources.
 - [ ] Audit dependencies.
-- [ ] Review license and attribution requirements.
-- [ ] Establish semantic versioning.
-- [ ] Establish release and security processes.
+- [x] Review license and attribution requirements.
+- [x] Establish semantic versioning.
+- [x] Establish release and security processes.
 - [ ] Publish a release candidate.
 - [ ] Collect feedback and fix critical issues.
 - [ ] Publish the first stable release.
@@ -937,7 +939,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 **Objective:** maintain the fork and evolve the platform sustainably.
 
 - [ ] Regularly integrate relevant upstream Svelte changes.
-- [ ] Track upstream security fixes.
+- [x] Track upstream security fixes.
 - [ ] Maintain compiler and runtime compatibility tests.
 - [ ] Expand DevTools and profiling.
 - [ ] Improve FiveM development workflows.
@@ -1008,7 +1010,7 @@ Roadmap checkboxes are checked only for work that is implemented, tested and doc
 
 SvelteFX is derived from the Svelte project.
 
-SvelteFX is derived from [Svelte](https://github.com/sveltejs/svelte) (MIT, © Svelte contributors); the upstream license is kept in [`LICENSE.md`](LICENSE.md) and upstream history is preserved. SvelteFX additions are also published under the MIT license.
+SvelteFX is derived from [Svelte](https://github.com/sveltejs/svelte) (MIT, © Svelte contributors); the upstream license is kept in [`LICENSE.md`](LICENSE.md) and upstream history is preserved. SvelteFX additions are also published under the MIT license: `LICENSE.md` names both the Svelte contributors and the SvelteFX contributors, and each published package contains its own `LICENSE.md`. Security issues: [SECURITY.md](SECURITY.md).
 
 Before publishing modified source code or distributing releases:
 
@@ -1016,7 +1018,6 @@ Before publishing modified source code or distributing releases:
 - Review the upstream license and all relevant third-party notices.
 - Clearly identify SvelteFX modifications.
 - Do not imply endorsement or official affiliation with Svelte, Cfx.re, or FiveM.
-- Add the final SvelteFX licensing and attribution information once the distribution model is decided.
 
 ---
 

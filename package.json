@@ -23,7 +23,7 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:compiler": "node scripts/compare-compiler.mjs --check",
     "test": "vitest run",
-    "test:lua": "python packages/fivem-bridge/test/lua/test_sveltefx.py",
+    "test:lua": "node packages/fivem-bridge/scripts/legacy-lua.mjs --check && python packages/fivem-bridge/test/lua/test_sveltefx.py && python packages/fivem-bridge/test/lua/test_sveltefx.py --legacy",
     "build:examples": "pnpm --filter \"sveltefx-example-*\" build",
     "bench:nui": "pnpm --filter sveltefx-bench-nui bench",
     "bench:overhead": "pnpm --filter sveltefx-bench-nui overhead",

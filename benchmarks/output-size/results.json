@@ -1,0 +1,158 @@
+[
+	{
+		"name": "minimal",
+		"bundle": {
+			"total": 58578,
+			"unmapped": 46,
+			"groups": {
+				"Svelte runtime": {
+					"bytes": 40845,
+					"gzip": 15682
+				},
+				"@sveltefx/kit": {
+					"bytes": 0,
+					"gzip": 20
+				},
+				"@sveltefx/fivem-bridge": {
+					"bytes": 13859,
+					"gzip": 5482
+				},
+				"page code": {
+					"bytes": 3816,
+					"gzip": 2014
+				},
+				"other": {
+					"bytes": 12,
+					"gzip": 32
+				}
+			},
+			"gzip": 22890
+		},
+		"css": 1590,
+		"components": {
+			"files": 2,
+			"chars": 6375,
+			"templates": 1143,
+			"helpers": 811,
+			"imports": 332,
+			"other": 4089
+		}
+	},
+	{
+		"name": "hud",
+		"bundle": {
+			"total": 69118,
+			"unmapped": 47,
+			"groups": {
+				"Svelte runtime": {
+					"bytes": 44442,
+					"gzip": 17197
+				},
+				"@sveltefx/kit": {
+					"bytes": 1471,
+					"gzip": 756
+				},
+				"@sveltefx/fivem-bridge": {
+					"bytes": 13873,
+					"gzip": 5479
+				},
+				"page code": {
+					"bytes": 9273,
+					"gzip": 4167
+				},
+				"other": {
+					"bytes": 12,
+					"gzip": 32
+				}
+			},
+			"gzip": 27018
+		},
+		"css": 3884,
+		"components": {
+			"files": 5,
+			"chars": 15886,
+			"templates": 1929,
+			"helpers": 1807,
+			"imports": 1211,
+			"other": 10939
+		}
+	},
+	{
+		"name": "kit",
+		"bundle": {
+			"total": 125131,
+			"unmapped": 229,
+			"groups": {
+				"Svelte runtime": {
+					"bytes": 50591,
+					"gzip": 19541
+				},
+				"@sveltefx/kit": {
+					"bytes": 49931,
+					"gzip": 19053
+				},
+				"@sveltefx/fivem-bridge": {
+					"bytes": 13952,
+					"gzip": 5490
+				},
+				"page code": {
+					"bytes": 10416,
+					"gzip": 4599
+				},
+				"other": {
+					"bytes": 12,
+					"gzip": 32
+				}
+			},
+			"gzip": 47538
+		},
+		"css": 6709,
+		"components": {
+			"files": 2,
+			"chars": 21559,
+			"templates": 2509,
+			"helpers": 2459,
+			"imports": 651,
+			"other": 15940
+		}
+	},
+	{
+		"name": "phone",
+		"bundle": {
+			"total": 121111,
+			"unmapped": 4573,
+			"groups": {
+				"Svelte runtime": {
+					"bytes": 54841,
+					"gzip": 21970
+				},
+				"@sveltefx/kit": {
+					"bytes": 31237,
+					"gzip": 13582
+				},
+				"@sveltefx/fivem-bridge": {
+					"bytes": 13876,
+					"gzip": 5691
+				},
+				"page code": {
+					"bytes": 16572,
+					"gzip": 8597
+				},
+				"other": {
+					"bytes": 12,
+					"gzip": 232
+				}
+			},
+			"gzip": 49909
+		},
+		"css": 10081,
+		"components": {
+			"files": 7,
+			"chars": 31373,
+			"templates": 3824,
+			"helpers": 3481,
+			"imports": 2339,
+			"other": 21729
+		}
+	}
+]

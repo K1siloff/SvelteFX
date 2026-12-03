@@ -27,6 +27,20 @@ Every SvelteFX release names the upstream commit it is built on, copied from `UP
 
 `node scripts/upstream-sync.mjs` adds the `upstream` remote when it is missing and always resets its push URL.
 
+## Watching upstream
+
+Every Monday the [Upstream watch](../.github/workflows/upstream-watch.yml) workflow runs `node scripts/upstream-watch.mjs --markdown` and keeps one open issue, **Upstream Svelte updates**, listing the upstream commits SvelteFX does not have yet. It sorts them by what they change for a NUI page:
+
+| Group                          | Meaning                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| Client runtime                 | code that runs in the NUI page (`internal/client`, `reactivity`, `motion`…) |
+| Compiler                       | changes the generated code; `scripts/compare-compiler.mjs` must be re-run   |
+| Other package code             | public types, shared helpers                                                |
+| Server rendering and hydration | not used by NUI pages, merged for completeness                              |
+| Releases, tests, docs, tooling | no code change                                                              |
+
+The issue closes itself when the fork is up to date. Run the script locally for the same report in the terminal. Nothing is merged automatically.
+
 ## Synchronisation process
 
 1. Check how far behind upstream the fork is:

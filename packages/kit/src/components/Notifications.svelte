@@ -114,12 +114,12 @@
 	.top {
 		top: 1rem;
 		left: 50%;
-		translate: -50% 0;
+		transform: translateX(-50%);
 	}
 	.bottom {
 		bottom: 1rem;
 		left: 50%;
-		translate: -50% 0;
+		transform: translateX(-50%);
 		flex-direction: column-reverse;
 	}
 

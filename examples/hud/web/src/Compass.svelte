@@ -88,7 +88,7 @@
 	.mark {
 		position: absolute;
 		top: 4px;
-		translate: -50% 0;
+		transform: translateX(-50%);
 		font-size: 11px;
 		opacity: 0.6;
 		font-variant-numeric: tabular-nums;
@@ -107,7 +107,7 @@
 		bottom: 0;
 		width: 2px;
 		height: 6px;
-		translate: -50% 0;
+		transform: translateX(-50%);
 		background: #fbbf24;
 	}
 
