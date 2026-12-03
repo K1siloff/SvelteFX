@@ -44,6 +44,10 @@ class FiveM:
         g.SetNuiFocusKeepInput = lambda a: self.keep_input.append(a)
         g.print = lambda *args: self.prints.append(" ".join(str(a) for a in args))
         g["__timer"] = lambda fn: self.timers.append(fn)
+        self.kvp = {}
+        g.GetResourceKvpString = lambda key: self.kvp.get(key)
+        g.SetResourceKvp = lambda key, value: self.kvp.__setitem__(key, value)
+        g.DeleteResourceKvp = lambda key: self.kvp.pop(key, None)
         # `Citizen` must exist before the file runs, as in FiveM.
         self.lua.execute("_ENV.Citizen = { SetTimeout = function(ms, fn) __timer(fn) end }")
         self.lua.execute(SOURCE, "@sveltefx.lua")
@@ -220,6 +224,27 @@ def handler_errors_do_not_break_other_handlers():
     env.nui_call("sfx:ready")
     assert env.lua.globals().SECOND is True
     assert any("onReady handler failed" in line for line in env.prints)
+
+
+@test
+def storage_keeps_values_in_the_resource_kvp():
+    env = FiveM()
+    assert "sfx:kvp:get" not in env.callbacks  # opt-in
+    env.sfx.enableStorage()
+    env.sfx.enableStorage()  # idempotent
+    key = env.lua.table_from({"key": "settings"})
+    assert env.nui_call("sfx:kvp:get", key) == [{"__sfx": 1, "ok": True}]
+    assert env.nui_call("sfx:kvp:set", env.lua.table_from({"key": "settings", "value": '{"v":1}'})) == [
+        {"__sfx": 1, "ok": True, "data": True}
+    ]
+    assert env.kvp == {"sfx:settings": '{"v":1}'}
+    assert env.nui_call("sfx:kvp:get", key) == [{"__sfx": 1, "ok": True, "data": '{"v":1}'}]
+    assert env.nui_call("sfx:kvp:remove", key)[0]["ok"] is True
+    assert env.kvp == {}
+    bad = env.nui_call("sfx:kvp:set", env.lua.table_from({"key": "", "value": "x"}))
+    assert bad[0]["ok"] is False and "storage key" in bad[0]["error"]
+    big = env.nui_call("sfx:kvp:set", env.lua.table_from({"key": "a", "value": "x" * 70000}))
+    assert big[0]["ok"] is False and "larger than 65536" in big[0]["error"]
 
 
 def main():

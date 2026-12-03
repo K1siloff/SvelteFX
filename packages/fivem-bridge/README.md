@@ -152,7 +152,7 @@ end)
 {/if}
 ```
 
-`visible.close()` and the close keys hide the page and tell Lua, which releases the NUI focus. If the resource stops while the UI has focus, `sveltefx.lua` releases it so the player is never left stuck.
+`visible.close()` and the close keys hide the page and tell Lua, which releases the NUI focus. A key already handled by the page (`event.preventDefault()`, as the kit's `Dialog` does for Escape) does not close it. If the resource stops while the UI has focus, `sveltefx.lua` releases it so the player is never left stuck.
 
 ## Page lifecycle
 
@@ -213,5 +213,6 @@ bridge.inspector?.subscribe((entries) => console.table(entries.slice(-10)));
 | `SvelteFX.setVisible(visible, { focus?, cursor?, keepInput? })` | Show/hide the page and set the NUI focus.                                                                                      |
 | `SvelteFX.isVisible()`, `SvelteFX.isReady()`                    | State.                                                                                                                         |
 | `SvelteFX.onReady(fn)`, `SvelteFX.onClose(fn)`                  | Lifecycle handlers.                                                                                                            |
+| `SvelteFX.enableStorage({ prefix?, maxSize? })`                 | Lets the page keep data in the client resource KVP (`kvpStorage` in `@sveltefx/kit`). Off until called.                        |
 
 Requires Lua 5.5 (FiveM for GTA V Enhanced). Tests: `pnpm test:lua` runs the file on a real Lua 5.5 VM with the FiveM natives mocked.

@@ -709,6 +709,8 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 		};
 
 		const on_key = (event: Event) => {
+			// A component that handled the key itself (a dialog closing on Escape) marks it handled.
+			if (event.defaultPrevented) return;
 			const key = (event as KeyboardEvent).key;
 			if (state.current && close_keys.includes(key)) void close();
 		};

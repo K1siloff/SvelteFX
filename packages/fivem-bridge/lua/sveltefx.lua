@@ -25,6 +25,7 @@ local ready_handlers = {}
 local close_handlers = {}
 local visible = false
 local focus_options = { focus = true, cursor = true, keepInput = false }
+local storage_enabled = false
 
 SvelteFX = { protocol = PROTOCOL, resource = resource }
 
@@ -183,6 +184,45 @@ end
 ---@return boolean
 function SvelteFX.isVisible()
     return visible
+end
+
+--- Lets the page keep state in the client resource KVP: private to this resource, kept when the
+--- player clears the NUI cache. Used by `kvpStorage(bridge)` from `@sveltefx/kit`.
+--- Keys are stored as `prefix .. key` (default prefix "sfx:"); values are limited to `maxSize` bytes.
+---@param options? { prefix?: string, maxSize?: integer }
+function SvelteFX.enableStorage(options)
+    if storage_enabled then return end
+    storage_enabled = true
+    local prefix <const> = options and options.prefix or "sfx:"
+    local max_size <const> = options and options.maxSize or 65536
+
+    local function key_of(data)
+        local key = type(data) == "table" and data.key or nil
+        if type(key) ~= "string" or key == "" or #key > 64 then
+            error("storage key must be a string of 1 to 64 characters", 0)
+        end
+        return prefix .. key
+    end
+
+    SvelteFX.register("sfx:kvp:get", function(data)
+        return GetResourceKvpString(key_of(data))
+    end)
+    SvelteFX.register("sfx:kvp:set", function(data)
+        local key = key_of(data)
+        local value = data.value
+        if type(value) ~= "string" then
+            error("storage value must be a string", 0)
+        end
+        if #value > max_size then
+            error(("storage value is larger than %d bytes"):format(max_size), 0)
+        end
+        SetResourceKvp(key, value)
+        return true
+    end)
+    SvelteFX.register("sfx:kvp:remove", function(data)
+        DeleteResourceKvp(key_of(data))
+        return true
+    end)
 end
 
 --- Runs `handler` when the page closes itself (Escape key or `visibility.close()`).
