@@ -2,7 +2,7 @@
 // SvelteFX fork addition (see docs/compatibility.md): a development-only hook for DevTools.
 // Nothing happens unless a tool sets `globalThis.__SVELTEFX_DEVTOOLS__`; every call site is
 // guarded by `DEV`, so production builds contain none of this.
-import { FILENAME } from '../../../constants.js';
+import { FILENAME, HMR } from '../../../constants.js';
 import { DESTROYED } from '../constants.js';
 
 /**
@@ -36,11 +36,13 @@ export function devtools_component(context, fn) {
 	if (hook === null || hook.component === undefined) return;
 
 	var effect = /** @type {Effect | null} */ (context.r);
+	// With HMR, `fn` is the `wrapper` that `hmr()` returns; the compiled component is `fn[HMR].fn`.
+	var original = fn && fn[HMR] ? fn[HMR].fn : fn;
 	hook.component({
 		context,
 		parent: context.p,
 		fn: fn ?? null,
-		name: (fn && fn.name) || 'Anonymous',
+		name: (original && original.name) || 'Anonymous',
 		file: (fn && fn[FILENAME]) ?? null,
 		alive: () => effect === null || (effect.f & DESTROYED) === 0
 	});
