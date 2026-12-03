@@ -36,3 +36,4 @@ examples/*/dist
 examples/*/lua
 benchmarks/nui/apps/*/dist
 benchmarks/nui/apps/*/dist-debug
+benchmarks/nui/results/partial.*

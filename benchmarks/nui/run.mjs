@@ -23,6 +23,10 @@ const RUNS = Number(process.env.BENCH_RUNS ?? 7);
 const APPS = ['sveltefx', 'svelte', 'react'];
 const LABELS = { sveltefx: 'SvelteFX', svelte: 'Svelte 5.60.0', react: 'React 19.3.1' };
 
+// Scenarios where each app receives what its own Lua side sends (SvelteFX batches per tick).
+const STACK_SCENARIOS = new Set(['hud-stack', 'inventory-stack']);
+const ONLY = process.env.BENCH_ONLY?.split(',');
+
 const SCENARIOS = {
 	'hud-stream': {
 		title: 'HUD stream: 8 fields, one message each, every frame (300 frames, 2400 messages)'
@@ -38,6 +42,11 @@ const SCENARIOS = {
 	},
 	'inventory-patch': {
 		title: 'Inventory patches: 500 slots, 4 slot updates per frame (300 frames, 1200 messages)'
+	},
+	'inventory-stack': {
+		title:
+			'Inventory full stack: same slot updates as inventory-patch, each app receiving what its own Lua side sends. ' +
+			'Svelte and React: one SendNUIMessage per slot update (4 per frame). SvelteFX: SvelteFX.queue(name, data, false), one batched message per tick keeping every update.'
 	},
 	'inventory-replace': {
 		title: 'Inventory resent whole: 500 slots, 10 changed, once per frame (60 frames)'
@@ -207,6 +216,21 @@ function driver({ scenario, fields, transport }) {
 			}
 			await until(() => same(row_counts(), counts), 'inventory patch');
 		},
+		async 'inventory-stack'() {
+			let n = 1000;
+			for (let t = 0; t < 300; t++) {
+				await frame();
+				const entries = [];
+				for (let k = 0; k < 4; k++) {
+					const slot = Math.floor(random() * counts.length);
+					counts[slot] = n++;
+					entries.push(['inventory:slot', { slot, count: counts[slot] }]);
+				}
+				if (transport === 'sveltefx') post_batch(entries);
+				else for (const [action, data] of entries) post(action, data);
+			}
+			await until(() => same(row_counts(), counts), 'inventory stack');
+		},
 		async 'inventory-replace'() {
 			let n = 1000;
 			for (let t = 0; t < 60; t++) {
@@ -279,7 +303,7 @@ async function run_scenario(browser, url, scenario, app) {
 	const { context, page, errors } = await open(browser, url);
 	try {
 		const { FIELDS } = await import('./shared/spec.js');
-		const transport = scenario === 'hud-stack' && app === 'sveltefx' ? 'sveltefx' : 'plain';
+		const transport = STACK_SCENARIOS.has(scenario) && app === 'sveltefx' ? 'sveltefx' : 'plain';
 		await page.evaluate(driver, { scenario, fields: FIELDS, transport });
 		await page.evaluate(() => window.__bench.setup());
 		const cdp = await context.newCDPSession(page);
@@ -366,6 +390,7 @@ function markdown({ env, sizes, results, startup }) {
 	lines.push('');
 
 	for (const [scenario, { title }] of Object.entries(SCENARIOS)) {
+		if (!results[scenario]) continue;
 		lines.push(`## ${scenario}`, '', title, '');
 		lines.push(
 			'| | Main thread (ms) | Script (ms) | Style + layout (ms) | DOM mutations | vs Svelte | vs React |'
@@ -411,7 +436,7 @@ const results = {};
 const startup = {};
 
 try {
-	for (const scenario of Object.keys(SCENARIOS)) {
+	for (const scenario of Object.keys(SCENARIOS).filter((s) => !ONLY || ONLY.includes(s))) {
 		const samples = Object.fromEntries(APPS.map((app) => [app, []]));
 		for (let run = 0; run < RUNS; run++) {
 			// rotate the order so no app always runs first (cold) or last
@@ -439,6 +464,8 @@ try {
 const out = path.join(here, 'results');
 fs.mkdirSync(out, { recursive: true });
 const report = { env, sizes, results, startup };
-fs.writeFileSync(path.join(out, 'latest.json'), JSON.stringify(report, null, '\t') + '\n');
-fs.writeFileSync(path.join(out, 'latest.md'), markdown(report));
-console.log(`\nwritten ${path.relative(process.cwd(), path.join(out, 'latest.md'))}`);
+// A run limited with BENCH_ONLY never replaces the full results.
+const base_name = ONLY ? 'partial' : 'latest';
+fs.writeFileSync(path.join(out, `${base_name}.json`), JSON.stringify(report, null, '\t') + '\n');
+fs.writeFileSync(path.join(out, `${base_name}.md`), markdown(report));
+console.log(`\nwritten ${path.relative(process.cwd(), path.join(out, `${base_name}.md`))}`);

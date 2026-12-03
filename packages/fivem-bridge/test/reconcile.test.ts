@@ -330,7 +330,7 @@ describe('bridge.sync owned', () => {
 		expect(() => handle.patch([5, 'count'], 1)).toThrow(TypeError);
 	});
 
-	it('applies a coalesced payload before a patch so updates keep their order', async () => {
+	it('batches payloads and patches per frame, in order', async () => {
 		const { bridge, send } = owned_setup();
 		const items: Array<{ slot: number; name: string; count: number }> = [];
 		const handle = bridge.sync('inventory:set', items, {
@@ -340,9 +340,61 @@ describe('bridge.sync owned', () => {
 		});
 		send({ action: 'inventory:set', data: inventory([1, 2]) });
 		handle.patch([1, 'count'], 9);
+		expect(items).toEqual([]);
+		handle.flush();
+		expect(items.map((i) => i.count)).toEqual([1, 9]);
+
+		// A patch made before a payload of the same frame is superseded by that payload;
+		// patches made after it are applied on top, in call order.
+		handle.patch([0, 'count'], 50);
+		send({ action: 'inventory:set', data: inventory([3, 4]) });
+		handle.patch([1, 'count'], 5);
+		handle.patch([1, 'count'], 6);
 		expect(items.map((i) => i.count)).toEqual([1, 9]);
 		await new Promise((resolve) => setTimeout(resolve, 80));
-		expect(items.map((i) => i.count)).toEqual([1, 9]);
+		expect(items.map((i) => i.count)).toEqual([3, 6]);
+
+		// The record of the state follows the patches: resending it changes nothing.
+		send({ action: 'inventory:set', data: inventory([3, 6]) });
+		handle.flush();
+		expect(items.map((i) => i.count)).toEqual([3, 6]);
+	});
+
+	it('defers patches to the frame with coalesce: frame', async () => {
+		const { bridge, send } = owned_setup();
+		const items: Array<{ slot: number; name: string; count: number }> = [];
+		const handle = bridge.sync('inventory:set', items, {
+			key: 'slot',
+			owned: true,
+			coalesce: 'frame'
+		});
+		send({ action: 'inventory:set', data: inventory([1, 2, 3]) });
+		handle.flush();
+		const writes: number[] = [];
+		const row = items[2];
+		items[2] = new Proxy(row, {
+			set(t, k, v) {
+				writes.push(v);
+				return Reflect.set(t, k, v);
+			}
+		});
+		for (let n = 10; n < 14; n++) handle.patch([2, 'count'], n);
+		expect(writes).toEqual([]);
+		await new Promise((resolve) => setTimeout(resolve, 80));
+		expect(writes).toEqual([10, 11, 12, 13]);
+		expect(items[2].count).toBe(13);
+	});
+
+	it('reports an invalid deferred patch instead of throwing', () => {
+		const errors: unknown[] = [];
+		const target = new EventTarget();
+		const bridge = createBridge({ target, onError: (error) => errors.push(error) });
+		const items: unknown[] = [];
+		const handle = bridge.sync('s', items, { coalesce: 'frame' });
+		expect(() => handle.patch([5, 'count'], 1)).not.toThrow();
+		handle.flush();
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toBeInstanceOf(TypeError);
 	});
 
 	it('resync() forgets the previous payload', () => {

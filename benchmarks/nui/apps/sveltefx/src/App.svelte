@@ -2,7 +2,8 @@
 	SvelteFX: same markup, messages go through @sveltefx/fivem-bridge.
 	HUD fields and the panel use bridge stores (applied at most once per frame).
 	A full inventory is diffed against the previous one (bridge.sync, owned) so only changed
-	values are written to `$state`; slot patches go through the same sync.
+	values are written to `$state`; slot patches go through the same sync, and payloads and
+	patches are applied once per frame, in order.
 -->
 <script>
 	import { createBridge } from '@sveltefx/fivem-bridge';
@@ -15,7 +16,7 @@
 	const visible = bridge.store('panel:visible', false);
 
 	const items = $state([]);
-	const inventory = bridge.sync('inventory:set', items, { key: 'slot', owned: true });
+	const inventory = bridge.sync('inventory:set', items, { key: 'slot', owned: true, coalesce: 'frame' });
 	bridge.on('inventory:slot', (data) => inventory.patch([data.slot, 'count'], data.count));
 
 	onDestroy(() => bridge.dispose());

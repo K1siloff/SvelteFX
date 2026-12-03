@@ -131,9 +131,9 @@ export interface NuiStore<T> extends Readable<T> {
 export interface SyncOptions extends ReconcileOptions {
 	/**
 	 * `'none'` (default): every payload is applied when it arrives.
-	 * `'frame'`: only the last payload of a frame is applied. Do not combine it with other
-	 * handlers that patch the same target: a patch received after a coalesced payload would
-	 * be overwritten by that older payload when the frame flushes.
+	 * `'frame'`: payloads and `handle.patch` calls are applied once per frame, in order: the
+	 * last payload of the frame, then the patches made after it. Svelte then updates the page
+	 * once per frame instead of once per message. Do not write to the target from other code.
 	 */
 	coalesce?: 'frame' | 'none';
 	/**
@@ -151,9 +151,12 @@ export interface SyncHandle {
 	/**
 	 * Changes one value of the target (`patch([slot, 'count'], 3)`), keeping the sync's record
 	 * of the state exact. Use it instead of writing to the target when `owned` is on.
-	 * A payload waiting for the next frame is applied first, so updates keep their order.
+	 * With `coalesce: 'frame'` the patch waits for the frame like payloads do; an invalid path is
+	 * then reported to `onError` instead of throwing.
 	 */
 	patch(path: readonly PropertyKey[], value: unknown): void;
+	/** Applies what is waiting for the frame now (with `coalesce: 'frame'`). */
+	flush(): void;
 	/** Forgets the previous payload: the next one is reconciled against the target itself. */
 	resync(): void;
 }
@@ -594,6 +597,9 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 		let pending_value: unknown;
 		let has_previous = false;
 		let previous: unknown;
+		// Patches waiting for the frame, in call order. A payload empties the list: it is the whole
+		// newer state, so patches made before it are already part of it or overwritten by it.
+		let patches: Array<[readonly PropertyKey[], unknown]> = [];
 
 		const apply = (data: unknown) => {
 			if (owned && has_previous && apply_diff(target, previous, data, read_key)) {
@@ -615,18 +621,40 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 				has_previous = true;
 			}
 		};
+		const apply_patch = (path: readonly PropertyKey[], value: unknown) => {
+			set_path(target, path, value);
+			if (has_previous) {
+				set_path(
+					previous,
+					path,
+					value !== null && typeof value === 'object' ? structuredClone(value) : value
+				);
+			}
+		};
 		const flush = () => {
-			if (!has_pending) return;
-			has_pending = false;
-			const value = pending_value;
-			pending_value = undefined;
-			apply(value);
+			if (has_pending) {
+				has_pending = false;
+				const value = pending_value;
+				pending_value = undefined;
+				apply(value);
+			}
+			if (patches.length === 0) return;
+			const list = patches;
+			patches = [];
+			for (const [path, value] of list) {
+				try {
+					apply_patch(path, value);
+				} catch (error) {
+					report(error, { kind: 'event-handler', name });
+				}
+			}
 		};
 
 		const off = on(name, (data) => {
 			if (coalesce === 'none') return apply(data);
 			pending_value = data;
 			has_pending = true;
+			patches.length = 0;
 			scheduler.schedule(flush);
 		});
 
@@ -637,6 +665,8 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 			off();
 			scheduler.cancel(flush);
 			has_pending = false;
+			pending_value = undefined;
+			patches = [];
 			disposers.delete(stop);
 		};
 		disposers.add(stop);
@@ -644,16 +674,16 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 		return {
 			stop,
 			patch(path, value) {
+				if (coalesce === 'frame') {
+					patches.push([path, value]);
+					scheduler.schedule(flush);
+					return;
+				}
+				apply_patch(path, value);
+			},
+			flush() {
 				scheduler.cancel(flush);
 				flush();
-				set_path(target, path, value);
-				if (has_previous) {
-					set_path(
-						previous,
-						path,
-						value !== null && typeof value === 'object' ? structuredClone(value) : value
-					);
-				}
 			},
 			resync() {
 				has_previous = false;
