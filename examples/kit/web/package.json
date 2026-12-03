@@ -1,0 +1,20 @@
+{
+  "name": "sveltefx-example-kit",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/copy-lua.mjs",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@sveltefx/fivem-bridge": "workspace:*",
+    "@sveltefx/kit": "workspace:*",
+    "@sveltefx/vite": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "^6.2.0",
+    "svelte": "workspace:*",
+    "typescript": "^5.5.4",
+    "vite": "^7.3.5"
+  }
+}

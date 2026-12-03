@@ -113,6 +113,9 @@ jobs:
           pnpm build:examples
           test -f examples/minimal/dist/index.html
           test -f examples/minimal/lua/sveltefx.lua
+          test -f examples/kit/dist/index.html
+          test -f examples/kit/lua/sveltefx.lua
+          ! grep -l "SvelteFX DevTools" examples/kit/dist/assets/*.js
   Benchmarks:
     permissions: {}
     runs-on: ubuntu-latest
