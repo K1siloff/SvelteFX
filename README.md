@@ -1,3 +1,7 @@
+<p align="center">
+	<img src="assets/sveltefx-header.png" alt="SvelteFX, creator tools by Silent" width="100%" />
+</p>
+
 # SvelteFX
 
 **Next-generation UI technology for the CitizenFX ecosystem.**
