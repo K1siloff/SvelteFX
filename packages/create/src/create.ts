@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const TEMPLATES = ['minimal', 'kit', 'phone'] as const;
+export const TEMPLATES = ['minimal', 'hud', 'kit', 'phone'] as const;
 export type Template = (typeof TEMPLATES)[number];
 
 export interface TemplateInfo {
@@ -15,6 +15,10 @@ export const TEMPLATE_INFO: Record<Template, TemplateInfo> = {
 	minimal: {
 		description: 'HUD fed by Lua and a panel calling a Lua callback (bridge only)',
 		open: 'type /sfxdemo in the chat'
+	},
+	hud: {
+		description: 'Player HUD: status rings, speedometer, compass, fed by Lua at tick rate',
+		open: 'it shows when the resource starts (/hud toggles it, /hudunits switches km/h and mph)'
 	},
 	kit: {
 		description:

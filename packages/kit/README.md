@@ -213,7 +213,7 @@ Transitions that change only `opacity` and `transform`, which Chromium (and Five
 <div in:popFx out:popFx={{ duration: 120 }}>…</div>
 ```
 
-With `out:`, a leaving element gets `inert` and `pointer-events: none` at once: a dialog that fades out does not take the next click or the focus. `Dialog` and `Notifications` use these transitions. `motionDuration(ms)` gives `0` when animations are off, for `Tween` or your own code.
+With `out:`, a leaving element gets `inert` and `pointer-events: none` at once: a dialog that fades out does not take the next click or the focus. `Dialog` and `Notifications` use these transitions. `$motion` is the current mode as a store (`full`, `reduced` or `none`), and `motionDuration(ms)` gives `0` when animations are off, for `Tween` or your own code.
 
 ## Router: `createRouter` / `RouterView`
 

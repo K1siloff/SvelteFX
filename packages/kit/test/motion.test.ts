@@ -4,6 +4,7 @@ import {
 	currentMotion,
 	fadeFx,
 	flipFx,
+	motion,
 	motionDuration,
 	motionPreference,
 	popFx,
@@ -37,6 +38,18 @@ describe('motion preference', () => {
 		expect(motionDuration(150)).toBe(0);
 		motionPreference.set('reduced');
 		expect(motionDuration(150)).toBe(150);
+	});
+
+	it('is a store that follows the preference', () => {
+		media(true);
+		const seen: string[] = [];
+		const stop = motion.subscribe((value) => seen.push(value));
+		motionPreference.set('none');
+		motionPreference.set('full');
+		motionPreference.set('full');
+		stop();
+		expect(seen).toEqual(['reduced', 'none', 'full']);
+		expect(motion.current).toBe('full');
 	});
 
 	it('is full without matchMedia', () => {

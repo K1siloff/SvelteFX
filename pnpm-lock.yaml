@@ -111,6 +111,30 @@ importers:
         specifier: ^7.3.5
         version: 7.3.5(@types/node@24.5.2)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.27.0)(yaml@2.9.1)
 
+  examples/hud/web:
+    devDependencies:
+      '@sveltefx/fivem-bridge':
+        specifier: workspace:*
+        version: link:../../../packages/fivem-bridge
+      '@sveltefx/kit':
+        specifier: workspace:*
+        version: link:../../../packages/kit
+      '@sveltefx/vite':
+        specifier: workspace:*
+        version: link:../../../packages/vite-plugin
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^6.2.0
+        version: 6.2.0(svelte@packages+svelte)(vite@7.3.5(@types/node@24.5.2)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.27.0)(yaml@2.9.1))
+      svelte:
+        specifier: workspace:*
+        version: link:../../../packages/svelte
+      typescript:
+        specifier: ^5.5.4
+        version: 5.5.4
+      vite:
+        specifier: ^7.3.5
+        version: 7.3.5(@types/node@24.5.2)(lightningcss@1.23.0)(sass@1.70.0)(terser@5.27.0)(yaml@2.9.1)
+
   examples/kit/web:
     devDependencies:
       '@sveltefx/fivem-bridge':

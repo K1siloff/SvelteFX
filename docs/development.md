@@ -38,7 +38,7 @@ node scripts/upstream-sync.mjs     # adds the read-only upstream remote
 | `pnpm lint`                      | ESLint and formatting                                                                                     |
 | `pnpm check:boundaries`          | what each package may import ([packages.md](packages.md))                                                 |
 | `pnpm check:treeshake`           | per-feature bundles and their gzip budgets (after `pnpm build`)                                           |
-| `pnpm build:examples`            | builds the examples (`minimal`, `kit`, `phone`) into ready-to-start FiveM resources                       |
+| `pnpm build:examples`            | builds the examples (`minimal`, `hud`, `kit`, `phone`) into ready-to-start FiveM resources                |
 | `pnpm ship`                      | validates the current commit like CI (build, types, lint, tests, Lua, examples), then pushes it to `main` |
 | `pnpm bench:nui`                 | SvelteFX vs Svelte vs React on NUI workloads; writes `benchmarks/nui/results/`                            |
 | `pnpm bench`                     | upstream runtime micro-benchmarks                                                                         |
@@ -50,7 +50,7 @@ From a built clone, `@sveltefx/create` copies one of the examples into a new res
 
 ```sh
 pnpm build
-node packages/create/dist/cli.js ../my-hud --template kit   # minimal | kit | phone
+node packages/create/dist/cli.js ../my-hud --template kit   # minimal | hud | kit | phone
 cd ../my-hud/web && pnpm install && pnpm build
 ```
 

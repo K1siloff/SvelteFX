@@ -23,6 +23,7 @@ The goal is to preserve what makes Svelte powerful—compiled components, fine-g
 | [`@sveltefx/create`](packages/create)             | Creates a new resource from one of the examples below (`create-sveltefx my-hud --template kit`), renamed and with its dependencies resolved.                                                                                                                                                                                                                                                                                                                                   |
 | [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | [`examples/kit`](examples/kit)                    | A complete resource using the kit: 2000-slot inventory, shop menu and settings in `KeepAlive` tabs, purchase dialog, notifications from Lua, settings in the KVP, DevTools with component tree and profiler.                                                                                                                                                                                                                                                                   |
+| [`examples/hud`](examples/hud)                    | A player HUD fed by Lua at tick rate: status rings, speedometer easing between ticks, compass; Lua sends only the fields that changed.                                                                                                                                                                                                                                                                                                                                         |
 | [`examples/phone`](examples/phone)                | A phone resource: messages with optimistic sending and replies from Lua, a bank app with transfers, settings in the KVP; routes loaded on first visit and kept mounted, dialog through a `Portal`.                                                                                                                                                                                                                                                                             |
 | [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -605,7 +606,7 @@ packages/fivem-bridge/    @sveltefx/fivem-bridge, with lua/sveltefx.lua
 packages/vite-plugin/     @sveltefx/vite
 packages/kit/             @sveltefx/kit
 packages/create/          @sveltefx/create (create-sveltefx)
-examples/                 complete FiveM resources: minimal, kit, phone
+examples/                 complete FiveM resources: minimal, hud, kit, phone
 benchmarks/nui/           SvelteFX vs Svelte vs React on NUI workloads
 docs/                     upstream tracking, compatibility, versioning, architecture, FiveM
 scripts/upstream-sync.mjs upstream status and merge
@@ -866,7 +867,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** validate the framework with realistic FiveM workloads.
 
-- [ ] Build a representative HUD example.
+- [x] Build a representative HUD example.
 - [x] Build an inventory example.
 - [x] Build a smartphone example.
 - [x] Build a banking or dashboard example.

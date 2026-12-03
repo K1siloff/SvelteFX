@@ -114,6 +114,23 @@ describe('create', () => {
 		expect(fs.existsSync(empty)).toBe(false);
 	});
 
+	it('creates every template', () => {
+		for (const template of ['minimal', 'hud', 'kit', 'phone'] as const) {
+			const target = path.join(temp(), template);
+			const result = create({
+				templates: examples,
+				template,
+				target,
+				name: `my-${template}`,
+				source: { kind: 'npm', versions: VERSIONS }
+			});
+			expect(result.files).toContain('web/src/main.ts');
+			expect(read(path.join(target, 'fxmanifest.lua'))).toMatch(
+				new RegExp(`^name "my-${template}"$`, 'm')
+			);
+		}
+	});
+
 	it('creates into an existing empty folder', () => {
 		const dir = path.join(temp(), 'hud');
 		fs.mkdirSync(dir);

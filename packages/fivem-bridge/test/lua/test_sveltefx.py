@@ -272,7 +272,7 @@ def storage_keeps_values_in_the_resource_kvp():
 @test
 def every_example_runs_on_lua_5_5():
     names = sorted(p.name for p in EXAMPLES.iterdir() if (p / "client.lua").exists())
-    assert {"minimal", "kit", "phone"} <= set(names), names
+    assert {"minimal", "kit", "phone", "hud"} <= set(names), names
     for name in names:
         env = FiveM()
         env.load_example(name)
@@ -319,6 +319,116 @@ def phone_example_messages_and_bank():
     env.commands["phone"](0, table({1: "bank"}))
     actions = [m.get("action") for m in env.messages]
     assert "router:navigate" in actions and actions[-1] == "sfx:visible"
+
+
+HUD_NATIVES = """
+MOCK = { vehicle = 0, speed = 0.0, rpm = 0.2, gear = 1, fuel = 32.5, tank = 65.0, engine = 1000.0,
+         health = 200, armour = 50, underwater = false, oxygen = 10.0, talking = false,
+         cam = -90.0, paused = false }
+IsPedSwimmingUnderWater = function() return MOCK.underwater end
+GetPlayerUnderwaterTimeRemaining = function() return MOCK.oxygen end
+GetEntityHealth = function() return MOCK.health end
+GetPedArmour = function() return MOCK.armour end
+NetworkIsPlayerTalking = function() return MOCK.talking end
+GetVehiclePedIsIn = function() return MOCK.vehicle end
+GetVehicleHandlingFloat = function(_, class, field)
+    assert(class == "CHandlingData" and field == "fPetrolTankVolume")
+    return MOCK.tank
+end
+GetEntitySpeed = function() return MOCK.speed end
+GetVehicleCurrentRpm = function() return MOCK.rpm end
+GetVehicleCurrentGear = function() return MOCK.gear end
+GetVehicleFuelLevel = function() return MOCK.fuel end
+GetVehicleEngineHealth = function() return MOCK.engine end
+GetEntityCoords = function() return { x = 1.0, y = 2.0, z = 3.0 } end
+GetStreetNameAtCoord = function() return 11, 0 end
+GetStreetNameFromHashKey = function(hash) return hash == 11 and "Vespucci Blvd" or "?" end
+GetNameOfZone = function() return "DOWNT" end
+GetLabelText = function(code) return code == "DOWNT" and "Downtown" or "NULL" end
+GetGameplayCamRot = function() return { z = MOCK.cam } end
+IsPauseMenuActive = function() return MOCK.paused end
+"""
+
+
+@test
+def hud_example_sends_only_differences():
+    env = FiveM()
+    env.load_example("hud")
+    env.lua.execute(HUD_NATIVES)
+    g = env.lua.globals()
+    mock = g.MOCK
+    assert set(env.commands) == {"hud", "hudunits"}
+
+    env.nui_call("sfx:ready")
+    sent = [(m.get("action"), m.get("data")) for m in env.messages]
+    assert ("hud:units", "kmh") in sent and sent[-1] == ("sfx:visible", True)
+    assert env.focus[-1] == (False, False)  # a HUD never takes the focus
+
+    # each loop iteration ends at its Wait: run the threads one iteration at a time
+    g.Wait = env.lua.eval("coroutine.yield")
+    wrap = env.lua.eval("coroutine.wrap")
+    vehicle_loop, status_loop = (wrap(fn) for fn in env.threads)
+
+    def tick(*loops):
+        before = len(env.messages)
+        for loop in loops:
+            loop()
+        env.run_timers()
+        batches = [m for m in env.messages[before:] if "batch" in m]
+        assert len(batches) <= 1, batches
+        others = [(m.get("action"), m.get("data")) for m in env.messages[before:] if "batch" not in m]
+        return ([(m["action"], m.get("data")) for m in batches[0]["batch"]] if batches else []), others
+
+    batch, _ = tick(vehicle_loop, status_loop)
+    assert batch == [
+        ("hud:status", {"health": 100, "armour": 50, "oxygen": -1, "talking": False}),
+        ("hud:location", {"street": "Vespucci Blvd", "crossing": "", "zone": "Downtown", "heading": 90}),
+    ], batch
+    assert tick(vehicle_loop, status_loop) == ([], [])  # nothing changed, nothing sent
+
+    # entering a vehicle sends all of it, then only what changes
+    mock.vehicle, mock.speed, mock.rpm, mock.gear, mock.health = 7, 20.04, 0.5, 3, 150
+    batch, _ = tick(vehicle_loop, status_loop)
+    assert batch == [
+        ("hud:vehicle", {"speed": 20.0, "rpm": 0.5, "gear": 3, "fuel": 50.0, "engine": 100.0}),
+        ("hud:status", {"health": 50}),
+    ], batch
+    mock.speed = 25.0
+    assert tick(vehicle_loop)[0] == [("hud:vehicle", {"speed": 25.0})]
+
+    # two differences in one tick both arrive, in order (no coalescing of differences)
+    mock.speed = 30.0
+    vehicle_loop()
+    mock.rpm = 0.9
+    batch, _ = tick(vehicle_loop)
+    assert batch == [("hud:vehicle", {"speed": 30.0}), ("hud:vehicle", {"rpm": 0.9})], batch
+
+    # leaving it: one message without data
+    mock.vehicle = 0
+    assert tick(vehicle_loop)[0] == [("hud:vehicle", None)]
+
+    # under water: oxygen as a share of the most seen during the dive
+    mock.underwater, mock.oxygen = True, 10.0
+    assert tick(status_loop)[0] == [("hud:status", {"oxygen": 100.0})]
+    mock.oxygen = 4.0
+    assert tick(status_loop)[0] == [("hud:status", {"oxygen": 40.0})]
+
+    # the pause menu hides the HUD and showing it again does not take the focus
+    mock.underwater, mock.paused = False, True
+    batch, others = tick(status_loop)
+    assert batch == [("hud:status", {"oxygen": -1})] and others == [("sfx:visible", False)]
+    mock.paused = False
+    assert tick(status_loop)[1] == [("sfx:visible", True)] and env.focus[-1] == (False, False)
+
+    # /hudunits is saved in the resource KVP
+    env.commands["hudunits"](0, env.lua.table())
+    assert env.kvp["hud:units"] == "mph" and env.messages[-1]["data"] == "mph"
+
+    # a reloaded page gets everything again
+    env.nui_call("sfx:ready")
+    batch, _ = tick(vehicle_loop, status_loop)
+    assert [name for name, _ in batch] == ["hud:status", "hud:location"]
+    assert batch[0][1] == {"health": 50, "armour": 50, "oxygen": -1, "talking": False}
 
 
 def main():

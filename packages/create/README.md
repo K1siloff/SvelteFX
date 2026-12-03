@@ -13,11 +13,12 @@ Without a folder, in a terminal, it asks for the folder and the template.
 | --------- | ------------------------------------------------------------------------------------- |
 | `minimal` | HUD fed by Lua and a panel calling a Lua callback; the bridge only                    |
 | `kit`     | 2000-slot inventory, shop menu, form dialog, notifications, settings saved in the KVP |
+| `hud`     | Status rings, speedometer and compass fed by Lua at tick rate, differences only       |
 | `phone`   | Smartphone with contacts, messages, bank and settings apps on the router              |
 
 | Option                  |                                                            |
 | ----------------------- | ---------------------------------------------------------- |
-| `-t, --template <name>` | `minimal` (default), `kit` or `phone`                      |
+| `-t, --template <name>` | `minimal` (default), `hud`, `kit` or `phone`               |
 | `-n, --name <name>`     | resource name, used by `ensure` (default: the folder name) |
 | `--local <path>`        | link the packages of a built SvelteFX clone                |
 | `--npm`                 | use the published packages, even when run from a clone     |

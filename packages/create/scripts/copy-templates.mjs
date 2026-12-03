@@ -21,7 +21,7 @@ function copy(from, dest) {
 }
 
 fs.rmSync(to, { recursive: true, force: true });
-for (const template of ['minimal', 'kit', 'phone']) {
+for (const template of ['minimal', 'hud', 'kit', 'phone']) {
 	copy(path.join(repo, 'examples', template), path.join(to, template));
 }
 

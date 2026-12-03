@@ -54,6 +54,7 @@ export {
 	currentMotion,
 	fadeFx,
 	flipFx,
+	motion,
 	motionDuration,
 	motionPreference,
 	popFx,

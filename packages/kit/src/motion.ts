@@ -1,7 +1,7 @@
 import { flip, type AnimationConfig } from 'svelte/animate';
 import { cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
-import { create_store, type BasicStore } from './store.js';
+import { create_store, select, type BasicStore, type ReadableValue } from './store.js';
 
 /**
  * - `system`: follow the operating system (`prefers-reduced-motion`), the default;
@@ -29,6 +29,14 @@ export function currentMotion(): Motion {
 		? 'reduced'
 		: 'full';
 }
+
+/**
+ * `currentMotion()` as a store, updated when `motionPreference` changes: `$motion` in a component.
+ * With `system`, it reads the system setting when the preference changes or a subscriber comes.
+ */
+export const motion: ReadableValue<Motion> = /* @__PURE__ */ select(motionPreference, () =>
+	currentMotion()
+);
 
 /** `ms`, or `0` when the player turned animations off: for `Tween`, `Spring` or your own code. */
 export function motionDuration(ms: number): number {
