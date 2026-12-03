@@ -1,38 +1,971 @@
-<a href="https://svelte.dev">
-	<picture>
-		<source media="(prefers-color-scheme: dark)" srcset="assets/banner_dark.png">
-		<img src="assets/banner.png" alt="Svelte - web development for the rest of us" />
-	</picture>
-</a>
+# SvelteFX
 
-[![License](https://img.shields.io/npm/l/svelte.svg)](LICENSE.md) [![Chat](https://img.shields.io/discord/457912077277855764?label=chat&logo=discord)](https://svelte.dev/chat)
+**Next-generation UI technology for the CitizenFX ecosystem.**
 
-## What is Svelte?
+SvelteFX is an independent UI framework for FiveM and the wider CitizenFX ecosystem, built by directly forking and evolving the Svelte 5 codebase.
 
-Svelte is a new way to build web applications. It's a compiler that takes your declarative components and converts them into efficient JavaScript that surgically updates the DOM.
+Rather than wrapping the official Svelte runtime with a collection of external packages, SvelteFX develops its own version of the compiler, runtime, reactivity layer, and developer tooling on top of Svelte 5.
 
-Learn more at the [Svelte website](https://svelte.dev), or stop by the [Discord chatroom](https://svelte.dev/chat).
+The goal is to preserve what makes Svelte powerful—compiled components, fine-grained reactivity, and direct DOM updates—while building a more complete framework and a first-class development experience for FiveM NUI.
 
-## Supporting Svelte
+> **SvelteFX is an independent community project. It is not an official Cfx.re or FiveM product.**
 
-Svelte is an MIT-licensed open source project with its ongoing development made possible entirely by fantastic volunteers. If you'd like to support their efforts, please consider:
+---
 
-- [Becoming a backer on Open Collective](https://opencollective.com/svelte).
+## What works today
 
-Funds donated via Open Collective will be used for compensating expenses related to Svelte's development such as hosting costs. If sufficient donations are received, funds may also be used to support Svelte's development more directly.
+| Package                                           | What it gives you                                                                                                                                                                                                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`packages/svelte`](packages/svelte)              | The Svelte 5 compiler and runtime, forked at the upstream commit recorded in [`UPSTREAM`](UPSTREAM). Identical to upstream for now, and verified by the complete upstream test suite.                                                                                     |
+| [`@sveltefx/fivem-bridge`](packages/fivem-bridge) | Typed Lua ⇄ NUI communication: events, callbacks with timeouts and cancellation, runtime validation, per-frame stores, `sync` for states Lua resends whole, visibility and focus, page-ready handshake, browser mocks, inspector. Its Lua 5.5 half is `lua/sveltefx.lua`. |
+| [`@sveltefx/vite`](packages/vite-plugin)          | Vite plugin that builds a page FiveM can load (relative paths, and a build error on URLs that would not load in NUI).                                                                                                                                                     |
+| [`examples/minimal`](examples/minimal)            | A complete resource: HUD, a panel calling Lua, Escape to close.                                                                                                                                                                                                           |
+| [`benchmarks/nui`](benchmarks/nui)                | SvelteFX against official Svelte and React on FiveM workloads, with published raw results.                                                                                                                                                                                |
 
-## Roadmap
+```lua
+-- client.lua (Lua 5.5)
+SvelteFX.register("inventory:use", function(data)
+    return { used = UseItem(data.slot) }
+end)
+SvelteFX.queue("hud:speed", speed) -- batched: one message per tick
+```
 
-You may view [our roadmap](https://svelte.dev/roadmap) if you'd like to see what we're currently working on.
+```svelte
+<script lang="ts">
+  import { bridge } from './bridge';
+
+  const speed = bridge.store('hud:speed', 0); // at most one update per frame
+  const use = (slot: number) => bridge.call('inventory:use', { slot }, { timeout: 5000 });
+</script>
+
+<p>{$speed} km/h</p>
+```
+
+Start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md). Development setup: [`docs/development.md`](docs/development.md).
+
+## Measured performance
+
+Main-thread time while each scenario runs, in ms (median of 7 runs in headless Chromium; lower is better). Each scenario ends by checking that the page shows exactly the expected final state.
+
+| Scenario                                                | SvelteFX  | Svelte 5.60.0 | React 19.3.1 |
+| ------------------------------------------------------- | --------- | ------------- | ------------ |
+| HUD, 8 fields, 1 message each per frame                 | **80.9**  | 87.6          | 110.9        |
+| HUD, 4 messages per field per frame                     | **116.6** | 160.7         | 213.0        |
+| HUD, full stack (each app gets what its Lua side sends) | **66.0**  | 83.8          | 107.1        |
+| Inventory, 4 slot patches per frame                     | 224.2     | **223.4**     | 259.9        |
+| Inventory of 500 slots resent whole every frame         | **61.4**  | 128.5         | 65.2         |
+| 100-row panel opened/closed every frame                 | **172.7** | 177.4         | 177.7        |
+| JS bundle of the benchmark app, gzip (kB)               | 19.4      | **15.0**      | 68.1         |
+| Mounted after navigation (ms)                           | 11.3      | **10.1**      | 23.0         |
+
+Where SvelteFX is ahead, the gain comes from the bridge: stores render at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte, ahead of React with memoised rows).
+
+The `open-close` lead is within run-to-run variation (ranges overlap); treat it as a tie.
+
+Not yet ahead of Svelte: `inventory-patch` (same engine, same work: a tie), bundle size and mount time (the bridge adds about 4 kB gzip). Closing these gaps is the current work: see the [roadmap](#development-roadmap).
+
+Environment: AMD Ryzen 7 9800X3D 8-Core Processor, Windows_NT 10.0.26300 (x64), Chromium 151.0.7922.34 (headless, Playwright), Node v26.11.1. Full tables, min–max ranges, script and layout times: [`benchmarks/nui/results/latest.md`](benchmarks/nui/results/latest.md); raw data: [`latest.json`](benchmarks/nui/results/latest.json); method: [`benchmarks/nui/run.mjs`](benchmarks/nui/run.mjs). Run it yourself with `pnpm bench:nui`.
+
+---
+
+## Contents
+
+- [What works today](#what-works-today)
+- [Measured performance](#measured-performance)
+- [Vision](#vision)
+- [Why a Svelte 5 fork](#why-a-svelte-5-fork)
+- [Project goals](#project-goals)
+- [Architecture](#architecture)
+- [Core technology](#core-technology)
+- [Framework capabilities](#framework-capabilities)
+- [CitizenFX and FiveM integration](#citizenfx-and-fivem-integration)
+- [Performance strategy](#performance-strategy)
+- [Compatibility strategy](#compatibility-strategy)
+- [Repository structure](#repository-structure)
+- [Development roadmap](#development-roadmap)
+- [Benchmarking](#benchmarking)
+- [Contributing](#contributing)
+- [Project status](#project-status)
+- [License and attribution](#license-and-attribution)
+
+---
+
+## Vision
+
+SvelteFX aims to become a complete UI technology for building modern, responsive, and maintainable interfaces in FiveM.
+
+It is not intended to be just another component library, UI kit, or wrapper around Svelte.
+
+The project evolves the underlying Svelte 5 codebase directly and develops the tools and platform integrations needed to make it a complete framework.
+
+The long-term vision is to provide:
+
+- An evolved Svelte-based compiler.
+- An optimized and extensible runtime.
+- Fine-grained reactive state management.
+- A consistent component and lifecycle model.
+- Built-in asynchronous UI patterns.
+- Robust error handling and recovery.
+- Integrated developer tools and performance profiling.
+- First-class TypeScript support.
+- Typed communication between Lua and NUI.
+- FiveM-specific tooling and development workflows.
+
+**The principle: keep Svelte's compilation-first foundations, improve the technology where evidence justifies it, and build the ecosystem around real FiveM development needs.**
+
+---
+
+## Why a Svelte 5 fork
+
+SvelteFX starts from a direct fork of Svelte 5 because the project's ambition goes beyond adding utilities around the official framework.
+
+A direct fork gives the project control over the parts of the technology that define how applications are compiled and executed.
+
+This includes:
+
+- Compiler transformations and generated output.
+- Runtime behavior.
+- Reactive scheduling and update propagation.
+- Component initialization and destruction.
+- DOM creation and update operations.
+- Development diagnostics.
+- Framework-level instrumentation.
+
+This does **not** mean every feature should be rewritten or that every optimization belongs in the runtime.
+
+SvelteFX will retain upstream Svelte functionality wherever it remains suitable. Changes to the compiler or runtime must have a clear use case, tests, and measurable benefits.
+
+### Forking principles
+
+1. **Keep upstream foundations:** preserve Svelte 5 behavior unless a deliberate change is required.
+2. **Make focused changes:** avoid large rewrites without benchmarks or technical evidence.
+3. **Track upstream:** regularly review and integrate relevant upstream Svelte changes.
+4. **Protect compatibility:** document intentional differences and test existing Svelte patterns.
+5. **Separate platform features:** keep FiveM-specific functionality isolated from general UI capabilities where possible.
+6. **Measure improvements:** performance claims must be supported by reproducible benchmarks.
+
+---
+
+## Project goals
+
+### 1. Evolve the core
+
+Develop an enhanced compiler and runtime while preserving Svelte's compilation-based architecture and fine-grained reactivity.
+
+### 2. Complete the framework experience
+
+Provide first-class solutions for state management, asynchronous interfaces, error handling, forms, routing, testing, and debugging.
+
+### 3. Make FiveM a first-class target
+
+Make communication between Lua and NUI safer, typed, observable, and easier to maintain.
+
+### 4. Make performance measurable
+
+Build benchmarks and profiling tools that identify actual bottlenecks instead of relying on assumptions.
+
+### 5. Keep the ecosystem modular
+
+Allow developers to use the core framework without being forced to include every optional package.
+
+---
+
+## Architecture
+
+SvelteFX is organized into four major layers.
+
+```text
+┌──────────────────────────────────────────────────────┐
+│                    SvelteFX Ecosystem                 │
+│                                                      │
+│  Router · Forms · State · Async UI · UI Components   │
+│  Testing · DevTools · Profiler · Integrations        │
+├──────────────────────────────────────────────────────┤
+│                    SvelteFX Core                     │
+│                                                      │
+│  Compiler · Runtime · Reactivity · Components       │
+│  Lifecycle · DOM Operations · Diagnostics           │
+├──────────────────────────────────────────────────────┤
+│                  CitizenFX Integration               │
+│                                                      │
+│  Lua Bridge · NUI Callbacks · Events · Resource API  │
+│  State Synchronization · FiveM Tooling               │
+├──────────────────────────────────────────────────────┤
+│                FiveM NUI / Chromium (CEF)             │
+│                                                      │
+│             Browser APIs · DOM · CSS · JS            │
+└──────────────────────────────────────────────────────┘
+```
+
+The core framework should remain usable outside FiveM where practical. FiveM-specific behavior belongs in dedicated integrations rather than being hardcoded into generic compiler and runtime behavior.
+
+---
+
+## Core technology
+
+### SvelteFX Compiler
+
+The compiler is based on the Svelte 5 compiler and is evolved as part of this fork.
+
+Planned areas of work:
+
+- Inspect and document the existing compiler pipeline.
+- Preserve standard Svelte component syntax and semantics where possible.
+- Improve diagnostics and actionable error messages.
+- Add framework-specific compile-time analysis where justified.
+- Investigate generated-code size and execution cost.
+- Add optional development instrumentation.
+- Support production output that excludes development-only code.
+- Maintain compiler regression tests.
+
+Compiler optimizations must preserve observable application behavior. Generated code should be compared against the upstream baseline using correctness tests and benchmarks.
+
+### SvelteFX Runtime
+
+The runtime remains based on Svelte 5.
+
+Potential areas of investigation:
+
+- Reactive update scheduling.
+- Dependency tracking and invalidation.
+- Component initialization and teardown.
+- DOM update paths.
+- Event and subscription cleanup.
+- Development instrumentation.
+- Error propagation and recovery hooks.
+- Memory and lifecycle diagnostics.
+
+Changes should be incremental. The project should not replace working Svelte mechanisms simply to make the implementation look different.
+
+### Reactivity
+
+SvelteFX will build on Svelte 5's Runes and reactive model.
+
+Planned capabilities:
+
+- Predictable reactive state patterns.
+- Derived state utilities.
+- Selective subscriptions.
+- Debugging of reactive dependencies.
+- State snapshots and inspection.
+- Optional transaction or batching APIs, if they provide a demonstrable benefit.
+- Clear lifecycle and disposal behavior.
+
+The objective is to extend the existing model, not to introduce a competing reactivity system without a strong technical reason.
+
+---
+
+## Framework capabilities
+
+The following capabilities are planned. They are not considered implemented until they have working code, tests, and documentation.
+
+### State management
+
+A first-class state package designed around SvelteFX reactivity.
+
+Planned features:
+
+- Local and global stores.
+- Derived selectors.
+- Typed state.
+- Middleware and instrumentation.
+- Persistence adapters.
+- State snapshots.
+- State history.
+- Optional time-travel debugging.
+- Subscription lifecycle management.
+- External state synchronization.
+
+### Component architecture
+
+Tools for building reusable and complex component systems.
+
+Planned features:
+
+- Compound component patterns.
+- Headless component primitives.
+- Context-based dependency sharing.
+- Dynamic component utilities.
+- Svelte 5 snippets and composition patterns.
+- Reusable lifecycle utilities.
+- Consistent component contracts.
+- Accessibility-focused primitives.
+
+SvelteFX should use native Svelte capabilities when they already solve the problem. New abstractions should address concrete gaps rather than duplicate existing APIs.
+
+### Error handling
+
+A framework-level error handling system.
+
+Planned features:
+
+- Consistent error propagation.
+- Component or subtree-level fallback strategies where technically supported.
+- Async error handling.
+- Error reporting hooks.
+- Recovery strategies.
+- Development diagnostics.
+- Error boundaries or boundary-like APIs, designed to fit SvelteFX lifecycle and rendering semantics.
+
+### Asynchronous UI
+
+A consistent approach to asynchronous data and interface states.
+
+Planned features:
+
+- Loading, success, and error states.
+- Async resource helpers.
+- Request cancellation.
+- Race-condition protection.
+- Cache adapters.
+- Data preloading.
+- Lazy-loaded modules and components.
+- Transition coordination.
+- Suspense-like composition patterns where they fit the framework architecture.
+
+### Routing
+
+An optional routing package for multi-view NUI applications.
+
+Planned features:
+
+- Route definitions.
+- Nested routes.
+- Parameters and query strings.
+- Navigation guards.
+- Lazy-loaded routes.
+- Route-level loading and error states.
+- History and navigation adapters.
+- Optional FiveM-friendly navigation behavior.
+
+### Forms and validation
+
+A form system designed for complex interfaces.
+
+Planned features:
+
+- Typed form models.
+- Field-level and form-level validation.
+- Synchronous and asynchronous validators.
+- Dirty, touched, valid, and submitting states.
+- Error mapping.
+- Schema validation adapters.
+- Accessible form primitives.
+
+### UI component ecosystem
+
+An optional component package for common interface patterns.
+
+Potential components:
+
+- Dialogs and modals.
+- Notifications and toasts.
+- Dropdowns and menus.
+- Tooltips and popovers.
+- Tabs and navigation.
+- Data tables.
+- Virtualized lists.
+- Drag-and-drop primitives.
+- Command palettes.
+- Form controls.
+- Inventory-oriented primitives.
+- Animation and transition utilities.
+
+Components should be independently importable, themeable, accessible, and tree-shakeable.
+
+---
+
+## Developer experience
+
+Developer experience is part of the framework, not an afterthought.
+
+### SvelteFX DevTools
+
+Planned capabilities:
+
+- Component hierarchy inspection.
+- Component properties and state inspection.
+- Context inspection.
+- Reactive dependency inspection.
+- Event inspection.
+- Lua/NUI message inspection.
+- State snapshots and history.
+- Error and warning inspection.
+
+### SvelteFX Profiler
+
+Planned capabilities:
+
+- Component update timelines.
+- Reactive update tracking.
+- DOM operation instrumentation where feasible.
+- Update duration measurements.
+- Expensive list and component detection.
+- Memory diagnostics where supported.
+- Comparison between development and production behavior.
+
+Instrumentation must be optional and must not impose unnecessary production overhead.
+
+### Testing
+
+Planned tooling:
+
+- Unit testing utilities.
+- Component testing helpers.
+- Runtime regression tests.
+- Compiler output tests.
+- NUI integration tests.
+- Lua bridge contract tests.
+- End-to-end test examples.
+- Performance regression tests.
+
+---
+
+## CitizenFX and FiveM integration
+
+FiveM is the primary target environment.
+
+SvelteFX will provide a dedicated integration layer for applications running inside FiveM NUI.
+
+### SvelteFX Bridge
+
+A typed communication layer between Lua and the NUI frontend.
+
+Planned capabilities:
+
+- Typed NUI callbacks.
+- Typed client/server event contracts.
+- Request/response helpers.
+- Payload validation.
+- Timeout handling.
+- Cancellation where applicable.
+- Subscription management.
+- Development message inspection.
+- Consistent error handling.
+
+Example of a frontend event contract:
+
+```ts
+interface ServerEvents {
+  'inventory:update': {
+    items: InventoryItem[];
+  };
+
+  'player:update': {
+    money: number;
+    job: string;
+  };
+}
+```
+
+Illustrative API (not implemented):
+
+```ts
+const inventory = createFXEvent<ServerEvents['inventory:update']>('inventory:update');
+```
+
+TypeScript types do not validate messages at runtime. Data received from Lua, the game, or external resources must be validated at runtime when required.
+
+### State synchronization
+
+Planned capabilities:
+
+- Typed state messages.
+- Selective subscriptions.
+- Reactive UI updates.
+- Stale-message protection.
+- Duplicate update handling.
+- Explicit synchronization boundaries.
+- Cleanup when a UI or resource is stopped.
+
+SvelteFX will not assume that every message requires a complete UI update. The bridge should make it possible to update only the state that depends on the received data.
+
+### Resource lifecycle
+
+Planned capabilities:
+
+- NUI initialization helpers.
+- Event registration and disposal.
+- Callback registration and disposal.
+- Resource shutdown cleanup.
+- UI visibility and focus helpers where appropriate.
+- Development lifecycle diagnostics.
+
+### FiveM development tooling
+
+Planned capabilities:
+
+- Vite integration.
+- Development workflow for NUI.
+- Build output suitable for FiveM resources.
+- Resource manifest examples.
+- Lua and TypeScript contract examples.
+- Example resources.
+- NUI debugging guidance.
+
+SvelteFX does not replace the CitizenFX runtime, game engine, networking, entity synchronization, or the underlying Chromium/CEF environment.
+
+---
+
+## Performance strategy
+
+SvelteFX is performance-oriented, but it does not claim to be faster than official Svelte or React without evidence.
+
+The framework will optimize the work performed by the application, not claim to replace or make the underlying browser DOM inherently faster.
+
+### Compiler and bundle
+
+- Generated JavaScript size.
+- Tree-shaking behavior.
+- Dead-code elimination.
+- Code splitting.
+- Lazy loading.
+- Development-only code elimination.
+- Dependency footprint.
+
+### Runtime and rendering
+
+- Reactive update cost.
+- DOM mutation count.
+- Component initialization and teardown.
+- Large-list rendering.
+- Event handling.
+- Scheduling behavior.
+- Memory allocation and retention.
+
+### FiveM NUI
+
+- Initial UI load time.
+- Time to interactive.
+- UI open/close cost.
+- Lua-to-NUI message handling.
+- High-frequency state updates.
+- Long-running resource stability.
+- Memory usage during extended sessions.
+
+Performance changes must be measured against the unmodified upstream Svelte 5 baseline using equivalent workloads and production builds.
+
+---
+
+## Compatibility strategy
+
+Because SvelteFX is a direct fork, upstream compatibility requires active maintenance.
+
+The project will:
+
+- Keep a clearly identified upstream Svelte remote.
+- Record the upstream commit used as the base for each SvelteFX release.
+- Regularly review upstream releases and security fixes.
+- Rebase or merge upstream changes in controlled batches.
+- Maintain regression tests for compiler and runtime behavior.
+- Document intentional differences from upstream.
+- Avoid silently changing standard Svelte semantics.
+- Publish a compatibility policy before declaring a stable release.
+
+The initial goal is to preserve as much Svelte 5 source-level compatibility as practical. Compatibility must be verified by tests; it should not be assumed.
+
+---
+
+## Repository structure
+
+What exists today:
+
+```text
+packages/svelte/          forked Svelte compiler and runtime (upstream-derived)
+packages/fivem-bridge/    @sveltefx/fivem-bridge, with lua/sveltefx.lua
+packages/vite-plugin/     @sveltefx/vite
+examples/minimal/         complete FiveM resource
+benchmarks/nui/           SvelteFX vs Svelte vs React on NUI workloads
+docs/                     upstream tracking, compatibility, versioning, architecture, FiveM
+scripts/upstream-sync.mjs upstream status and merge
+UPSTREAM                  upstream commit the fork is based on
+```
+
+The target structure, which will be filled in as the roadmap progresses:
+
+```text
+sveltefx/
+├── packages/
+│   ├── svelte/                 # Forked Svelte compiler and runtime
+│   ├── state/                  # State management
+│   ├── async/                  # Async resources and UI patterns
+│   ├── errors/                 # Error handling utilities
+│   ├── router/                 # Optional router
+│   ├── forms/                  # Forms and validation
+│   ├── devtools/               # Developer tools
+│   ├── profiler/               # Performance instrumentation
+│   ├── testing/                # Testing utilities
+│   ├── fivem-bridge/           # Lua/NUI communication
+│   └── ui/                     # Optional UI primitives
+│
+├── integrations/
+│   ├── vite/
+│   ├── typescript/
+│   └── lua/
+│
+├── examples/
+│   ├── minimal/
+│   ├── inventory/
+│   ├── smartphone/
+│   ├── hud/
+│   └── banking/
+│
+├── benchmarks/
+│   ├── compiler/
+│   ├── runtime/
+│   ├── reactivity/
+│   ├── lists/
+│   └── nui/
+│
+├── docs/
+│   ├── architecture/
+│   ├── compiler/
+│   ├── runtime/
+│   ├── fivem/
+│   └── guides/
+│
+└── scripts/
+    ├── upstream/
+    └── release/
+```
+
+The `packages/svelte` directory represents the direct Svelte fork. The other packages are additions maintained by SvelteFX.
+
+---
+
+# Development roadmap
+
+The roadmap is ordered to reduce risk. SvelteFX must first become a reliable fork of Svelte 5 before adding large amounts of new framework functionality.
+
+Checkboxes represent planned work. They should only be checked when the work is implemented, reviewed, and tested.
+
+## Phase 0 — Project definition and upstream baseline
+
+**Objective:** establish the fork, understand the codebase, and create a reproducible baseline.
+
+- [x] Choose and document the exact Svelte 5 upstream base.
+- [x] Fork the official Svelte repository.
+- [x] Preserve upstream history and notices.
+- [x] Add an `upstream` Git remote.
+- [x] Create the SvelteFX development branch.
+- [x] Document the upstream synchronization process.
+- [x] Identify compiler, runtime, reactivity, and tooling packages.
+- [ ] Map the Svelte 5 compilation and rendering pipeline.
+- [x] Run the upstream test suite successfully.
+- [x] Run the upstream build successfully.
+- [x] Record baseline package sizes.
+- [x] Create initial compiler and runtime benchmarks.
+- [x] Document the supported development environment.
+- [x] Define versioning and release conventions.
+
+**Exit criteria:** a clean Svelte 5 fork that builds, passes its baseline tests, and can be synchronized with upstream in a documented way.
+
+## Phase 1 — SvelteFX identity and repository foundations
+
+**Objective:** turn the fork into a maintainable independent project without changing core behavior unnecessarily.
+
+- [x] Rename project metadata and package scopes where appropriate.
+- [x] Define the SvelteFX package naming strategy.
+- [x] Add project documentation and contribution guidelines.
+- [x] Establish code formatting and linting rules.
+- [x] Configure continuous integration.
+- [x] Add automated tests to pull requests.
+- [x] Add a changelog.
+- [x] Define a compatibility policy.
+- [x] Define how upstream changes are recorded.
+- [x] Separate upstream-derived code from SvelteFX-specific changes in commit history.
+- [x] Create issue and pull request templates.
+
+**Exit criteria:** contributors can build, test, understand, and review the fork consistently.
+
+## Phase 2 — Core architecture and internal documentation
+
+**Objective:** understand the existing engine before changing its behavior.
+
+- [ ] Document compiler stages and key transformations.
+- [x] Document generated component structure.
+- [ ] Document runtime module responsibilities.
+- [ ] Document reactivity and scheduling behavior.
+- [ ] Document component creation and destruction.
+- [ ] Document DOM update paths.
+- [ ] Identify current development-only instrumentation.
+- [ ] Identify extension points for SvelteFX features.
+- [ ] Create architecture decision records for core modifications.
+- [ ] Define rules for changes that affect standard Svelte semantics.
+
+**Exit criteria:** core contributors understand where a proposed feature belongs and what it could affect.
+
+## Phase 3 — Compiler evolution
+
+**Objective:** establish the SvelteFX compiler while preserving existing Svelte behavior.
+
+- [ ] Create compiler regression tests for the fork.
+- [ ] Verify standard Svelte 5 syntax and Runes behavior.
+- [ ] Add SvelteFX-specific diagnostics where useful.
+- [ ] Improve error messages and source locations where feasible.
+- [ ] Add optional development metadata for DevTools.
+- [ ] Investigate generated-code size.
+- [ ] Benchmark compiler output against upstream.
+- [ ] Investigate safe compile-time optimizations.
+- [ ] Add tests for every compiler optimization.
+- [ ] Ensure development instrumentation can be removed from production builds.
+- [ ] Document compiler differences from upstream.
+
+**Exit criteria:** the SvelteFX compiler builds real applications and passes its compatibility and regression suite.
+
+## Phase 4 — Runtime and reactivity evolution
+
+**Objective:** improve runtime observability, lifecycle reliability, and update behavior without regressing correctness.
+
+- [ ] Map reactive dependency tracking.
+- [ ] Map invalidation and scheduling behavior.
+- [ ] Map component lifecycle and teardown paths.
+- [ ] Add runtime regression tests.
+- [ ] Add development-only reactive diagnostics.
+- [ ] Add lifecycle leak detection utilities where feasible.
+- [ ] Investigate update scheduling improvements.
+- [ ] Investigate avoidable allocations.
+- [ ] Investigate DOM update hot paths.
+- [ ] Add benchmarks for each proposed runtime change.
+- [ ] Verify cleanup of listeners and subscriptions.
+- [ ] Document runtime-specific SvelteFX changes.
+
+**Exit criteria:** runtime modifications are covered by tests and show measurable improvements or provide a clearly justified capability.
+
+## Phase 5 — State management
+
+**Objective:** provide a consistent state architecture built around SvelteFX reactivity.
+
+- [ ] Define store and state APIs.
+- [ ] Implement typed global stores.
+- [ ] Implement derived selectors.
+- [ ] Implement selective subscriptions.
+- [ ] Define state ownership and disposal rules.
+- [ ] Add middleware or instrumentation hooks.
+- [ ] Add persistence adapters.
+- [ ] Add state snapshots.
+- [ ] Add state history.
+- [ ] Investigate time-travel debugging.
+- [ ] Add unit and integration tests.
+- [ ] Document state patterns and performance considerations.
+
+**Exit criteria:** applications can manage local and shared state with predictable subscriptions and lifecycle behavior.
+
+## Phase 6 — Async UI and error handling
+
+**Objective:** make asynchronous interfaces and failures predictable.
+
+- [ ] Define async resource primitives.
+- [ ] Add loading, success, and error states.
+- [ ] Add cancellation support.
+- [ ] Protect against stale responses and race conditions.
+- [ ] Add optional resource caching.
+- [ ] Add data preloading utilities.
+- [ ] Define error propagation rules.
+- [ ] Implement fallback and recovery patterns.
+- [ ] Investigate component-level error boundaries or equivalent mechanisms.
+- [ ] Add async and error regression tests.
+- [ ] Document recommended patterns.
+
+**Exit criteria:** asynchronous work and recoverable UI errors can be handled consistently without introducing hidden runtime behavior.
+
+## Phase 7 — Developer tools and profiling
+
+**Objective:** make SvelteFX inspectable and debuggable.
+
+- [ ] Define the DevTools protocol.
+- [ ] Expose development-only component metadata.
+- [ ] Build component hierarchy inspection.
+- [ ] Build state inspection.
+- [ ] Build reactive dependency inspection.
+- [ ] Build event inspection.
+- [ ] Add state snapshots and history visualization.
+- [ ] Build component update profiling.
+- [ ] Add performance timelines.
+- [ ] Add diagnostics for common lifecycle problems.
+- [ ] Ensure production builds exclude unnecessary instrumentation.
+- [ ] Document browser and FiveM debugging workflows.
+
+**Exit criteria:** developers can inspect component state, reactive updates, events, and performance during development.
+
+## Phase 8 — CitizenFX / FiveM integration
+
+**Objective:** make SvelteFX practical and safe for real FiveM NUI resources.
+
+- [x] Define supported FiveM runtime targets.
+- [x] Document NUI communication constraints.
+- [x] Design the Lua/TypeScript contract format.
+- [x] Implement typed NUI callback helpers.
+- [x] Implement typed event helpers.
+- [x] Add runtime payload validation.
+- [x] Add request/response helpers.
+- [x] Add timeout and error handling.
+- [x] Add subscription disposal.
+- [x] Add resource lifecycle helpers.
+- [x] Add state synchronization utilities.
+- [x] Add development message inspection.
+- [x] Add Vite integration and build examples.
+- [x] Add resource manifest examples.
+- [ ] Test in an actual FiveM environment.
+- [ ] Document Enhanced and Legacy runtime considerations separately.
+
+**Exit criteria:** a sample FiveM resource can use SvelteFX for its NUI, communicate with Lua, and clean up its subscriptions and callbacks correctly.
+
+## Phase 9 — Framework ecosystem
+
+**Objective:** provide the common application capabilities expected from a mature framework.
+
+- [ ] Implement optional routing.
+- [ ] Implement typed route definitions.
+- [ ] Implement form state management.
+- [ ] Implement validation adapters.
+- [ ] Add accessibility-focused UI primitives.
+- [ ] Add dialog and modal primitives.
+- [ ] Add notification and menu primitives.
+- [ ] Add virtualized list utilities.
+- [ ] Add animation and transition utilities.
+- [ ] Add testing helpers.
+- [ ] Add starter templates.
+- [ ] Ensure optional packages are tree-shakeable.
+- [ ] Document package boundaries and dependency rules.
+
+**Exit criteria:** developers can build a complete multi-screen NUI application using documented SvelteFX packages.
+
+## Phase 10 — Real-world validation and optimization
+
+**Objective:** validate the framework with realistic FiveM workloads.
+
+- [ ] Build a representative HUD example.
+- [ ] Build an inventory example.
+- [ ] Build a smartphone example.
+- [ ] Build a banking or dashboard example.
+- [x] Test high-frequency state updates.
+- [x] Test large lists and tables.
+- [x] Test repeated UI open/close cycles.
+- [ ] Test resource restarts and cleanup.
+- [ ] Test long-running sessions.
+- [x] Measure bundle size and initial load time.
+- [x] Measure reactive update performance.
+- [ ] Measure Lua/NUI communication overhead.
+- [x] Compare results with official Svelte 5.
+- [x] Compare equivalent workloads with optimized React.
+- [x] Publish benchmark methodology and raw results.
+- [ ] Fix regressions discovered in real resources.
+
+**Exit criteria:** performance, stability, and compatibility claims are supported by reproducible tests in realistic workloads.
+
+## Phase 11 — Release preparation
+
+**Objective:** prepare a stable public framework.
+
+- [ ] Finalize public APIs.
+- [ ] Finalize compatibility policy.
+- [ ] Complete migration documentation.
+- [ ] Complete API documentation.
+- [ ] Publish installation and setup guides.
+- [ ] Publish example resources.
+- [ ] Audit dependencies.
+- [ ] Review license and attribution requirements.
+- [ ] Establish semantic versioning.
+- [ ] Establish release and security processes.
+- [ ] Publish a release candidate.
+- [ ] Collect feedback and fix critical issues.
+- [ ] Publish the first stable release.
+
+**Exit criteria:** developers can install SvelteFX, build a FiveM NUI resource, understand its APIs, and upgrade according to documented compatibility rules.
+
+## Phase 12 — Long-term evolution
+
+**Objective:** maintain the fork and evolve the platform sustainably.
+
+- [ ] Regularly integrate relevant upstream Svelte changes.
+- [ ] Track upstream security fixes.
+- [ ] Maintain compiler and runtime compatibility tests.
+- [ ] Expand DevTools and profiling.
+- [ ] Improve FiveM development workflows.
+- [ ] Add new platform integrations only when justified.
+- [ ] Maintain performance regression benchmarks.
+- [ ] Publish upgrade guides.
+- [ ] Maintain a public technical roadmap.
+- [ ] Review architectural decisions as the ecosystem evolves.
+
+**Exit criteria:** SvelteFX remains maintainable, documented, tested, and aligned with its technical goals over time.
+
+---
+
+## Benchmarking
+
+SvelteFX will compare itself against upstream Svelte 5 and other frameworks using equivalent applications and production configurations.
+
+Planned benchmark categories:
+
+| Category     | Measurements                                      |
+| ------------ | ------------------------------------------------- |
+| Compiler     | Compile time, generated code size                 |
+| Bundle       | Compressed output size, dependency footprint      |
+| Startup      | Initial load, time to interactive                 |
+| Reactivity   | Update latency, update throughput                 |
+| DOM          | Mutation count, list rendering time               |
+| Lifecycle    | Mount and teardown cost                           |
+| Memory       | Heap usage and long-session behavior              |
+| FiveM bridge | Message throughput and handling latency           |
+| Stability    | Resource restarts, cleanup, long-running sessions |
+
+Benchmarks must document hardware, runtime version, browser/CEF environment, build settings, sample size, and test procedure.
+
+No framework should be declared universally faster based on a single benchmark.
+
+---
 
 ## Contributing
 
-Please see the [Contributing Guide](CONTRIBUTING.md) and the [`svelte`](packages/svelte) package for information on contributing to Svelte.
+Contributions are welcome once the repository's contribution process is established.
 
-## Is svelte.dev down?
+Before opening a pull request:
 
-Probably not, but it's possible. If you can't seem to access any `.dev` sites, check out [this SuperUser question and answer](https://superuser.com/q/1413402).
+1. Read the contribution guidelines.
+2. Explain the problem being solved.
+3. Add or update tests.
+4. Include benchmark results for performance-sensitive changes.
+5. Document public API changes.
+6. Identify whether the change modifies upstream-derived core behavior or adds SvelteFX-specific functionality.
 
-## License
+Changes to the compiler and runtime require particular care because they can affect all applications using the framework.
 
-[MIT](LICENSE.md)
+---
+
+## Project status
+
+**Current status: foundations and FiveM integration delivered; core and ecosystem work in progress.**
+
+- Done: phase 0 (upstream baseline), phase 1 (repository foundations), most of phase 8 (FiveM bridge, Lua 5.5 helper, Vite plugin, example resource), the first benchmarks of phase 10.
+- Not done yet: testing in a running FiveM client, changes to the forked compiler and runtime (phases 3–4), and the state, async, router, forms, DevTools and UI packages (phases 5–9).
+- The compiler and runtime are still identical to upstream Svelte at the commit in [`UPSTREAM`](UPSTREAM).
+
+Roadmap checkboxes are checked only for work that is implemented, tested and documented.
+
+---
+
+## License and attribution
+
+SvelteFX is derived from the Svelte project.
+
+SvelteFX is derived from [Svelte](https://github.com/sveltejs/svelte) (MIT, © Svelte contributors); the upstream license is kept in [`LICENSE.md`](LICENSE.md) and upstream history is preserved. SvelteFX additions are also published under the MIT license.
+
+Before publishing modified source code or distributing releases:
+
+- Preserve applicable upstream copyright and license notices.
+- Review the upstream license and all relevant third-party notices.
+- Clearly identify SvelteFX modifications.
+- Do not imply endorsement or official affiliation with Svelte, Cfx.re, or FiveM.
+- Add the final SvelteFX licensing and attribution information once the distribution model is decided.
+
+---
+
+## Final vision
+
+SvelteFX aims to bring together an evolved Svelte 5 foundation, a complete framework ecosystem, and dedicated CitizenFX tooling.
+
+It will develop the compiler and runtime directly, add the capabilities needed for complex applications, and make FiveM NUI a first-class development target.
+
+**Built on Svelte. Evolved for CitizenFX.**
