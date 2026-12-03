@@ -73,20 +73,18 @@ const stats = new Map<
 		updates: number;
 		time: number;
 		max: number;
-		causes: Map<string, { count: number; value: string }>;
+		/** label -> [count, last value] */
+		causes: Map<string, [number, unknown]>;
 	}
 >();
 const CAUSES_SHOWN = 5;
 const PREVIEW_LENGTH = 40;
 
-/** A short, safe preview of a reactive value. */
+/** A short, safe preview of a reactive value: computed for snapshots only, never per update. */
 function preview(value: unknown): string {
-	if (typeof value === 'function') return 'ƒ';
-	if (typeof value === 'symbol') return String(value);
 	let text: string;
 	try {
-		text =
-			typeof value === 'string' ? JSON.stringify(value) : (JSON.stringify(value) ?? String(value));
+		text = typeof value === 'function' ? 'ƒ' : String(JSON.stringify(value) ?? value);
 	} catch {
 		text = Object.prototype.toString.call(value);
 	}
@@ -140,9 +138,10 @@ function snapshot_profile(): Profile {
 		components: Array.from(stats.values())
 			.map(({ causes, ...entry }) => ({
 				...entry,
-				causes: Array.from(causes, ([label, cause]) => ({ label, ...cause }))
-					.sort((a, b) => b.count - a.count)
+				causes: Array.from(causes)
+					.sort((a, b) => b[1][0] - a[1][0])
 					.slice(0, CAUSES_SHOWN)
+					.map(([label, [count, value]]) => ({ label, count, value: preview(value) }))
 			}))
 			.sort((a, b) => b.time - a.time)
 	};
@@ -244,16 +243,9 @@ export function installComponentDevtools() {
 			entry.updates++;
 			entry.time += duration;
 			if (duration > entry.max) entry.max = duration;
-			for (const cause of causes) {
-				const label = cause.label ?? '(unnamed)';
-				const known = entry.causes.get(label);
-				const value = preview(cause.value);
-				if (known) {
-					known.count++;
-					known.value = value;
-				} else {
-					entry.causes.set(label, { count: 1, value });
-				}
+			for (const { label, value } of causes) {
+				const key = label ?? '(unnamed)';
+				entry.causes.set(key, [(entry.causes.get(key)?.[0] ?? 0) + 1, value]);
 			}
 			schedule_profile();
 		},

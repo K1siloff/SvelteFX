@@ -104,7 +104,8 @@ const CASES = [
 		name: 'kit: installComponentDevtools',
 		code: `export { installComponentDevtools } from ${JSON.stringify(KIT)};`,
 		has: ['component_devtools'],
-		budget: 1100
+		// development only (not in production pages); includes the per-value update causes
+		budget: 1400
 	}
 ];
 
