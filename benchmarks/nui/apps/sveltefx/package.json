@@ -1,0 +1,11 @@
+{
+  "name": "sveltefx-bench-app-sveltefx",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@sveltefx/fivem-bridge": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "^6.2.0",
+    "svelte": "workspace:*",
+    "vite": "^7.3.5"
+  }
+}

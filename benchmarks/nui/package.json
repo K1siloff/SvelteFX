@@ -1,0 +1,13 @@
+{
+  "name": "sveltefx-bench-nui",
+  "private": true,
+  "type": "module",
+  "description": "SvelteFX vs official Svelte vs React on FiveM NUI workloads",
+  "scripts": {
+    "bench": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.0",
+    "vite": "^7.3.5"
+  }
+}
