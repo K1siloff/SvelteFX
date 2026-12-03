@@ -8,38 +8,54 @@ HUD stream: 8 fields, one message each, every frame (300 frames, 2400 messages)
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 8.6 | 4.2 | 31.5 | 9,429 |
-| Svelte 5.60.0 | 20.2 | 11.9 | 41.9 | 22,638 |
+| SvelteFX | 11.5 | 5.3 | 76.3 | 8,928 |
+| SvelteFX runtime only | 53.1 | 17.1 | 79.6 | 18,192 |
+| Svelte 5.60.0 | 32.1 | 13.6 | 55.4 | 22,296 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 4.2 | | `listener` | 1,391 |
-| `listener` | 4.0 | | `(anonymous)` | 1,187 |
-| `internal_set` | 1.6 | | `Map` | 722 |
-| `capture` | 1.3 | | `set` | 626 |
-| `deliver` | 1.2 | | `next` | 579 |
-| `set_text` | 0.5 | | `capture` | 470 |
-|  |  | | `getOwnPropertyDescriptor` | 369 |
-|  |  | | `push_teardown_context` | 345 |
-|  |  | | `(V8 API)` | 322 |
-|  |  | | `proxy` | 297 |
+| `listener` | 6.1 | | `listener` | 1,311 |
+| `(garbage collector)` | 5.3 | | `(anonymous)` | 1,075 |
+| `(anonymous)` | 1.5 | | `set` | 716 |
+| `schedule` | 1.0 | | `next` | 615 |
+| `deliver` | 0.5 | | `capture` | 526 |
+| `internal_set` | 0.5 | | `push_teardown_context` | 397 |
+| `dispatch` | 0.5 | | `Map` | 395 |
+| `emit_to_handlers` | 0.5 | | `getOwnPropertyDescriptor` | 377 |
+| `set_node_value` | 0.5 | | `(V8 API)` | 311 |
+| `push_teardown_context` | 0.5 | | `proxy` | 277 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `(garbage collector)` | 17.1 | | `Map` | 3,274 |
+| `set_node_value` | 13.0 | | `#process_step` | 2,146 |
+| `listener` | 12.6 | | `ensure` | 1,842 |
+| `Batch` | 5.8 | | `(anonymous)` | 1,324 |
+| `#process_step` | 4.5 | | `listener` | 1,178 |
+| `(anonymous)` | 2.0 | | `#resolve` | 1,082 |
+| `#resolve` | 2.0 | | `next` | 603 |
+| `internal_set` | 1.5 | | `#traverse` | 585 |
+| `get` | 1.3 | | `Set` | 539 |
+| `unchecked_set` | 1.2 | | `push_teardown_context` | 529 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 11.9 | | `Map` | 5,774 |
-| `listener` | 4.7 | | `#process_step` | 2,230 |
-| `Batch` | 2.0 | | `ensure` | 1,668 |
-| `set_node_value` | 1.9 | | `Set` | 1,494 |
-| `#resolve` | 1.5 | | `(anonymous)` | 1,201 |
-| `push_teardown_context` | 1.5 | | `listener` | 1,134 |
-| `internal_set` | 1.5 | | `#resolve` | 1,114 |
-| `get` | 1.0 | | `next` | 972 |
-| `#process_step` | 0.9 | | `push_teardown_context` | 606 |
-| `(anonymous)` | 0.9 | | `push` | 597 |
+| `(garbage collector)` | 13.6 | | `Map` | 5,733 |
+| `listener` | 6.4 | | `#process_step` | 2,307 |
+| `set_node_value` | 5.5 | | `ensure` | 1,934 |
+| `Batch` | 2.9 | | `Set` | 1,505 |
+| `set` | 2.3 | | `(anonymous)` | 1,258 |
+| `(anonymous)` | 2.0 | | `#resolve` | 1,146 |
+| `push_teardown_context` | 1.5 | | `listener` | 1,118 |
+| `#process_step` | 1.3 | | `next` | 1,020 |
+| `#resolve` | 1.0 | | `post` | 571 |
+| `update_dependencies` | 1.0 | | `push_teardown_context` | 558 |
 
 ## hud-burst
 
@@ -47,38 +63,54 @@ HUD burst: the game sends faster than the page renders, 4 messages per field per
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 32.0 | 13.9 | 98.5 | 18,778 |
-| Svelte 5.60.0 | 210.8 | 35.6 | 150.9 | 88,042 |
+| SvelteFX | 53.8 | 9.0 | 133.4 | 18,810 |
+| SvelteFX runtime only | 232.1 | 27.7 | 166.0 | 72,006 |
+| Svelte 5.60.0 | 239.6 | 39.8 | 215.5 | 87,165 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `listener` | 20.1 | | `listener` | 5,279 |
-| `(garbage collector)` | 13.9 | | `(anonymous)` | 3,336 |
-| `emit_to_handlers` | 2.4 | | `hud-burst` | 2,375 |
-| `set_node_value` | 1.5 | | `set` | 788 |
-| `deliver` | 1.4 | | `Map` | 742 |
-| `#process` | 1.0 | | `deliver` | 710 |
-| `dispatch` | 0.9 | | `next` | 679 |
-| `schedule` | 0.7 | | `(V8 API)` | 644 |
-| `update_reaction` | 0.5 | | `capture` | 446 |
-| `#process_step` | 0.5 | | `getOwnPropertyDescriptor` | 357 |
+| `listener` | 35.8 | | `listener` | 5,379 |
+| `(garbage collector)` | 9.0 | | `(anonymous)` | 3,464 |
+| `deliver` | 4.0 | | `hud-burst` | 2,580 |
+| `emit_to_handlers` | 3.4 | | `set` | 711 |
+| `dispatch` | 3.3 | | `(V8 API)` | 697 |
+| `set_node_value` | 3.0 | | `deliver` | 654 |
+| `capture` | 1.3 | | `next` | 595 |
+| `(anonymous)` | 1.1 | | `capture` | 534 |
+| `schedule` | 1.0 | | `Map` | 452 |
+| `internal_set` | 0.5 | | `push_teardown_context` | 361 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `listener` | 52.0 | | `Map` | 12,938 |
+| `set_node_value` | 33.1 | | `#process_step` | 8,240 |
+| `(garbage collector)` | 27.7 | | `ensure` | 7,899 |
+| `#process_step` | 19.0 | | `listener` | 4,609 |
+| `Batch` | 18.2 | | `#resolve` | 3,991 |
+| `(anonymous)` | 13.5 | | `next` | 3,037 |
+| `push_teardown_context` | 11.4 | | `hud-burst` | 2,672 |
+| `#traverse` | 7.9 | | `(anonymous)` | 2,527 |
+| `#resolve` | 7.1 | | `push_teardown_context` | 2,363 |
+| `#run_callbacks` | 7.0 | | `#traverse` | 2,083 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `listener` | 57.1 | | `Map` | 24,205 |
-| `(garbage collector)` | 35.6 | | `#process_step` | 10,514 |
-| `set_node_value` | 34.0 | | `ensure` | 8,214 |
-| `Batch` | 22.0 | | `Set` | 6,565 |
-| `#process_step` | 14.5 | | `listener` | 4,850 |
-| `push_teardown_context` | 9.5 | | `#resolve` | 4,193 |
-| `#traverse` | 7.6 | | `next` | 3,254 |
-| `(anonymous)` | 7.5 | | `hud-burst` | 2,764 |
-| `#resolve` | 5.4 | | `(anonymous)` | 2,633 |
-| `internal_set` | 4.5 | | `push_teardown_context` | 2,182 |
+| `listener` | 62.4 | | `Map` | 23,398 |
+| `(garbage collector)` | 39.8 | | `#process_step` | 9,499 |
+| `set_node_value` | 37.8 | | `ensure` | 7,274 |
+| `Batch` | 29.7 | | `Set` | 6,372 |
+| `#process_step` | 22.0 | | `listener` | 4,657 |
+| `(anonymous)` | 10.9 | | `#resolve` | 3,958 |
+| `push_teardown_context` | 9.5 | | `next` | 3,570 |
+| `capture` | 8.0 | | `hud-burst` | 2,430 |
+| `#traverse` | 7.9 | | `push_teardown_context` | 2,387 |
+| `set` | 6.2 | | `(anonymous)` | 2,377 |
 
 ## hud-stack
 
@@ -86,38 +118,54 @@ HUD full stack: same game updates as hud-stream, each app receiving what its own
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 6.4 | 5.3 | 30.1 | 8,945 |
-| Svelte 5.60.0 | 29.2 | 11.8 | 48.9 | 23,345 |
+| SvelteFX | 9.6 | 4.5 | 73.3 | 8,738 |
+| SvelteFX runtime only | 61.0 | 14.2 | 78.5 | 19,293 |
+| Svelte 5.60.0 | 103.9 | 14.1 | 123.0 | 22,741 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 5.3 | | `(anonymous)` | 1,195 |
-| `listener` | 2.6 | | `listener` | 855 |
-| `capture` | 1.4 | | `set` | 772 |
-| `deliver` | 0.5 | | `next` | 763 |
-| `(anonymous)` | 0.5 | | `Map` | 709 |
-| `schedule` | 0.5 | | `capture` | 438 |
-| `set_text` | 0.5 | | `push_teardown_context` | 353 |
-| `dispatch` | 0.4 | | `getOwnPropertyDescriptor` | 313 |
-|  |  | | `proxy` | 293 |
-|  |  | | `#resolve` | 241 |
+| `listener` | 4.5 | | `(anonymous)` | 1,120 |
+| `(garbage collector)` | 4.5 | | `next` | 900 |
+| `internal_set` | 1.2 | | `listener` | 803 |
+| `#resolve` | 0.5 | | `set` | 662 |
+| `mark` | 0.5 | | `capture` | 466 |
+| `schedule` | 0.5 | | `Map` | 419 |
+| `(anonymous)` | 0.5 | | `getOwnPropertyDescriptor` | 341 |
+| `capture` | 0.5 | | `proxy` | 334 |
+| `is_dirty` | 0.5 | | `push_teardown_context` | 329 |
+| `emit_to_handlers` | 0.5 | | `(V8 API)` | 275 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `listener` | 14.6 | | `Map` | 3,044 |
+| `(garbage collector)` | 14.2 | | `#process_step` | 2,118 |
+| `set_node_value` | 8.7 | | `ensure` | 1,964 |
+| `mark` | 5.5 | | `listener` | 1,291 |
+| `Batch` | 4.5 | | `hud-stack` | 1,201 |
+| `(anonymous)` | 4.2 | | `#resolve` | 1,178 |
+| `#process_step` | 3.9 | | `next` | 912 |
+| `push_teardown_context` | 2.0 | | `(anonymous)` | 667 |
+| `internal_set` | 2.0 | | `push_teardown_context` | 614 |
+| `#resolve` | 2.0 | | `#traverse` | 541 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 11.8 | | `Map` | 5,882 |
-| `set_node_value` | 6.3 | | `#process_step` | 2,392 |
-| `Batch` | 4.7 | | `ensure` | 1,773 |
-| `listener` | 2.4 | | `Set` | 1,574 |
-| `internal_set` | 2.3 | | `listener` | 1,299 |
-| `push_teardown_context` | 2.0 | | `#resolve` | 1,086 |
-| `capture` | 1.8 | | `hud-stack` | 1,085 |
-| `#process_step` | 1.8 | | `next` | 1,056 |
-| `#is_deferred` | 1.5 | | `(anonymous)` | 751 |
-| `#process` | 0.9 | | `push_teardown_context` | 602 |
+| `set_node_value` | 18.2 | | `Map` | 5,786 |
+| `Batch` | 15.8 | | `#process_step` | 2,371 |
+| `listener` | 15.3 | | `ensure` | 1,733 |
+| `(garbage collector)` | 14.1 | | `Set` | 1,602 |
+| `(anonymous)` | 6.1 | | `listener` | 1,207 |
+| `#process_step` | 6.0 | | `next` | 1,144 |
+| `push_teardown_context` | 4.2 | | `hud-stack` | 1,085 |
+| `set` | 3.5 | | `#resolve` | 1,045 |
+| `capture` | 3.2 | | `(anonymous)` | 674 |
+| `#traverse` | 3.1 | | `push_teardown_context` | 546 |
 
 ## inventory-patch
 
@@ -125,38 +173,54 @@ Inventory patches: 500 slots, 4 slot updates per frame (300 frames, 1200 message
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 10.6 | 7.2 | 548.3 | 7,114 |
-| Svelte 5.60.0 | 33.6 | 10.0 | 545.8 | 12,142 |
+| SvelteFX | 28.3 | 7.4 | 829.1 | 6,750 |
+| SvelteFX runtime only | 108.2 | 13.9 | 983.9 | 10,182 |
+| Svelte 5.60.0 | 117.3 | 12.6 | 755.5 | 12,685 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 7.2 | | `listener` | 896 |
-| `listener` | 5.5 | | `Map` | 730 |
-| `ensure` | 1.4 | | `next` | 618 |
-| `#traverse` | 0.9 | | `post` | 350 |
-| `#skips` | 0.8 | | `inventory-patch` | 317 |
-| `(anonymous)` | 0.5 | | `get` | 313 |
-| `set_node_value` | 0.5 | | `capture` | 293 |
-| `schedule` | 0.5 | | `flush` | 257 |
-| `update_dependencies` | 0.4 | | `(V8 API)` | 218 |
-| `with_parent` | 0.1 | | `push` | 206 |
+| `listener` | 13.4 | | `listener` | 956 |
+| `(garbage collector)` | 7.4 | | `next` | 655 |
+| `deliver` | 2.6 | | `Map` | 440 |
+| `emit_to_handlers` | 1.5 | | `post` | 370 |
+| `(anonymous)` | 1.5 | | `get` | 321 |
+| `dispatch` | 1.0 | | `inventory-patch` | 289 |
+| `patch` | 1.0 | | `capture` | 277 |
+| `#skips` | 1.0 | | `flush` | 245 |
+| `schedule` | 1.0 | | `getOwnPropertyDescriptor` | 205 |
+| `set_node_value` | 1.0 | | `push` | 202 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `listener` | 17.2 | | `Map` | 1,561 |
+| `set_node_value` | 17.1 | | `ensure` | 929 |
+| `(garbage collector)` | 13.9 | | `listener` | 900 |
+| `#traverse` | 11.4 | | `#process_step` | 830 |
+| `Batch` | 10.1 | | `push` | 585 |
+| `(anonymous)` | 6.0 | | `next` | 486 |
+| `#process_step` | 5.5 | | `#resolve` | 470 |
+| `#process` | 4.9 | | `post` | 386 |
+| `set` | 3.8 | | `push_teardown_context` | 313 |
+| `capture` | 3.6 | | `capture` | 301 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 10.0 | | `Map` | 2,799 |
-| `listener` | 7.5 | | `#process_step` | 1,127 |
-| `#traverse` | 4.8 | | `ensure` | 925 |
-| `set_node_value` | 3.8 | | `Set` | 817 |
-| `get` | 2.0 | | `listener` | 768 |
-| `#process_step` | 1.9 | | `next` | 594 |
-| `(anonymous)` | 1.7 | | `#resolve` | 579 |
-| `flush` | 1.7 | | `push` | 512 |
-| `update_reaction` | 1.7 | | `post` | 338 |
-| `push_teardown_context` | 1.4 | | `push_teardown_context` | 321 |
+| `listener` | 24.1 | | `Map` | 2,927 |
+| `#traverse` | 21.5 | | `#process_step` | 1,018 |
+| `set_node_value` | 17.9 | | `listener` | 960 |
+| `(garbage collector)` | 12.6 | | `ensure` | 909 |
+| `Batch` | 8.6 | | `Set` | 841 |
+| `capture` | 4.5 | | `next` | 666 |
+| `#process_step` | 3.9 | | `push` | 622 |
+| `get` | 3.9 | | `#resolve` | 555 |
+| `push_teardown_context` | 3.4 | | `post` | 374 |
+| `#resolve` | 3.4 | | `(V8 API)` | 338 |
 
 ## inventory-stack
 
@@ -164,38 +228,54 @@ Inventory full stack: same slot updates as inventory-patch, each app receiving w
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 15.6 | 6.3 | 573.5 | 7,305 |
-| Svelte 5.60.0 | 55.1 | 9.0 | 583.3 | 12,516 |
+| SvelteFX | 22.4 | 6.8 | 769.2 | 6,926 |
+| SvelteFX runtime only | 70.2 | 9.7 | 657.9 | 10,858 |
+| Svelte 5.60.0 | 73.0 | 13.4 | 681.6 | 13,055 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `listener` | 6.8 | | `listener` | 730 |
-| `(garbage collector)` | 6.3 | | `Map` | 722 |
-| `set_path` | 1.6 | | `next` | 682 |
-| `#skips` | 1.0 | | `flush` | 345 |
-| `set` | 1.0 | | `(anonymous)` | 330 |
-| `#traverse` | 0.9 | | `inventory-stack` | 321 |
-| `flush` | 0.9 | | `get` | 289 |
-| `ensure` | 0.9 | | `push` | 283 |
-| `set_node_value` | 0.6 | | `capture` | 221 |
-| `internal_set` | 0.6 | | `Set` | 209 |
+| `(garbage collector)` | 6.8 | | `listener` | 851 |
+| `listener` | 6.4 | | `next` | 734 |
+| `schedule` | 2.1 | | `Map` | 419 |
+| `dispatch` | 2.0 | | `inventory-stack` | 369 |
+| `#resolve` | 1.5 | | `get` | 329 |
+| `emit_to_handlers` | 1.5 | | `(anonymous)` | 282 |
+| `(anonymous)` | 1.3 | | `push` | 250 |
+| `#skips` | 1.2 | | `flush` | 241 |
+| `#traverse` | 1.0 | | `emit_to_handlers` | 213 |
+| `set_node_value` | 1.0 | | `capture` | 213 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `listener` | 11.7 | | `Map` | 1,561 |
+| `(garbage collector)` | 9.7 | | `#process_step` | 889 |
+| `set_node_value` | 9.0 | | `ensure` | 841 |
+| `#traverse` | 8.9 | | `listener` | 828 |
+| `#process_step` | 4.1 | | `push` | 694 |
+| `Batch` | 4.0 | | `next` | 690 |
+| `push_teardown_context` | 4.0 | | `inventory-stack` | 687 |
+| `get` | 3.9 | | `#resolve` | 390 |
+| `(anonymous)` | 3.7 | | `Set` | 330 |
+| `set` | 2.5 | | `post` | 310 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `listener` | 15.2 | | `Map` | 2,915 |
-| `(garbage collector)` | 9.0 | | `#process_step` | 1,040 |
-| `set_node_value` | 7.5 | | `ensure` | 925 |
-| `#process_step` | 4.3 | | `Set` | 797 |
-| `#traverse` | 4.1 | | `inventory-stack` | 763 |
-| `get` | 2.9 | | `listener` | 711 |
-| `(anonymous)` | 2.4 | | `next` | 658 |
-| `Batch` | 2.3 | | `push` | 549 |
-| `push_teardown_context` | 1.9 | | `#resolve` | 539 |
-| `set` | 1.9 | | `push_teardown_context` | 305 |
+| `listener` | 13.8 | | `Map` | 3,060 |
+| `(garbage collector)` | 13.4 | | `#process_step` | 1,132 |
+| `#traverse` | 11.4 | | `Set` | 885 |
+| `set_node_value` | 10.2 | | `listener` | 816 |
+| `Batch` | 7.4 | | `ensure` | 816 |
+| `#process_step` | 6.0 | | `next` | 763 |
+| `(anonymous)` | 4.2 | | `inventory-stack` | 667 |
+| `get` | 2.5 | | `#resolve` | 615 |
+| `set` | 2.0 | | `push` | 553 |
+| `update_reaction` | 2.0 | | `get` | 289 |
 
 ## inventory-replace
 
@@ -203,38 +283,54 @@ Inventory resent whole: 500 slots, 10 changed, once per frame (60 frames)
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 46.1 | 9.3 | 132.8 | 18,680 |
-| Svelte 5.60.0 | 342.6 | 60.7 | 136.0 | 218,368 |
+| SvelteFX | 44.6 | 7.6 | 155.2 | 18,486 |
+| SvelteFX runtime only | 379.7 | 51.7 | 169.7 | 222,512 |
+| Svelte 5.60.0 | 373.7 | 62.4 | 151.9 | 219,399 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `listener` | 39.0 | | `listener` | 9,280 |
-| `(garbage collector)` | 9.3 | | `(anonymous)` | 4,095 |
-| `#traverse` | 0.6 | | `get` | 2,525 |
-| `#skips` | 0.6 | | `slice` | 382 |
-| `is_dirty` | 0.5 | | `map` | 374 |
-| `dispatch` | 0.5 | | `next` | 281 |
-| `flush` | 0.5 | | `set` | 253 |
-| `internal_set` | 0.5 | | `Map` | 161 |
-| `get` | 0.5 | | `(IDLE_EXTERNAL)` | 159 |
-| `(anonymous)` | 0.5 | | `random` | 124 |
+| `listener` | 35.3 | | `listener` | 8,961 |
+| `(garbage collector)` | 7.6 | | `(anonymous)` | 4,240 |
+| `diff_value` | 2.4 | | `get` | 2,581 |
+| `#process_step` | 1.0 | | `map` | 379 |
+| `get` | 1.0 | | `slice` | 343 |
+| `schedule` | 1.0 | | `next` | 313 |
+| `(anonymous)` | 0.9 | | `set` | 286 |
+| `ensure` | 0.6 | | `(IDLE_EXTERNAL)` | 146 |
+| `#traverse` | 0.5 | | `random` | 136 |
+| `Batch` | 0.5 | | `capture` | 113 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `update_record` | 69.1 | | `get` | 88,458 |
+| `get` | 58.9 | | `update_record` | 45,291 |
+| `(anonymous)` | 52.4 | | `getOwnPropertyDescriptor` | 17,023 |
+| `(garbage collector)` | 51.7 | | `capture` | 12,687 |
+| `proxy` | 31.1 | | `set` | 10,078 |
+| `prune_edges` | 27.4 | | `Map` | 8,036 |
+| `capture` | 24.1 | | `listener` | 7,651 |
+| `listener` | 16.6 | | `(anonymous)` | 5,304 |
+| `remove_reaction` | 10.7 | | `push` | 5,235 |
+| `update_reaction` | 10.5 | | `proxy` | 4,483 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 60.7 | | `get` | 87,255 |
-| `get` | 59.2 | | `update_record` | 44,511 |
-| `update_record` | 51.0 | | `getOwnPropertyDescriptor` | 16,653 |
-| `(anonymous)` | 49.6 | | `capture` | 11,724 |
-| `proxy` | 28.6 | | `set` | 10,224 |
-| `prune_edges` | 28.2 | | `Map` | 8,012 |
-| `capture` | 18.9 | | `listener` | 7,911 |
-| `update_reaction` | 14.5 | | `proxy` | 5,326 |
-| `listener` | 12.5 | | `(anonymous)` | 5,294 |
-| `reconcile` | 9.0 | | `prune_edges` | 3,793 |
+| `get` | 74.6 | | `get` | 86,502 |
+| `(garbage collector)` | 62.4 | | `update_record` | 42,315 |
+| `update_record` | 61.5 | | `getOwnPropertyDescriptor` | 16,670 |
+| `(anonymous)` | 42.2 | | `capture` | 12,099 |
+| `proxy` | 33.8 | | `set` | 10,488 |
+| `prune_edges` | 27.4 | | `Map` | 8,209 |
+| `capture` | 23.7 | | `listener` | 7,583 |
+| `listener` | 21.2 | | `push` | 5,932 |
+| `reconcile` | 10.9 | | `(anonymous)` | 5,552 |
+| `update_dependencies` | 8.6 | | `proxy` | 5,414 |
 
 ## open-close
 
@@ -242,35 +338,51 @@ Panel open/close: 100-row panel toggled every frame (201 toggles)
 
 | | JavaScript (ms) | Garbage collector (ms) | Native / browser (ms) | Allocated (kB) |
 | --- | ---: | ---: | ---: | ---: |
-| SvelteFX | 32.9 | 37.2 | 484.9 | 33,878 |
-| Svelte 5.60.0 | 86.2 | 32.4 | 429.2 | 33,327 |
+| SvelteFX | 32.4 | 35.9 | 525.2 | 34,190 |
+| SvelteFX runtime only | 158.4 | 44.7 | 514.4 | 34,805 |
+| Svelte 5.60.0 | 105.4 | 33.1 | 438.3 | 34,342 |
 
 **SvelteFX**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 37.2 | | `(anonymous)` | 8,051 |
-| `update_record` | 6.5 | | `update_record` | 6,892 |
-| `listener` | 5.7 | | `create_effect` | 4,718 |
-| `(anonymous)` | 5.5 | | `create_item` | 4,055 |
-| `update_reaction` | 1.6 | | `update_reaction` | 1,436 |
-| `flatten` | 1.5 | | `set` | 1,080 |
-| `update_dependencies` | 1.4 | | `map` | 942 |
-| `#process_step` | 1.3 | | `get` | 871 |
-| `template_effect` | 1.0 | | `push` | 771 |
-| `remove_reaction` | 0.8 | | `add` | 722 |
+| `(garbage collector)` | 35.9 | | `(anonymous)` | 8,158 |
+| `listener` | 9.3 | | `update_record` | 5,587 |
+| `(anonymous)` | 4.1 | | `create_effect` | 4,779 |
+| `update_record` | 3.2 | | `create_item` | 4,152 |
+| `set_node_value` | 2.7 | | `push` | 1,562 |
+| `deliver` | 1.6 | | `update_reaction` | 1,432 |
+| `create_item` | 1.5 | | `next` | 1,143 |
+| `template_effect` | 1.5 | | `set` | 1,029 |
+| `update_reaction` | 1.5 | | `map` | 926 |
+| `remove_reactions` | 1.4 | | `add` | 761 |
+
+**SvelteFX runtime only**: most self time, then most allocated bytes
+
+| Function | Self (ms) | | Function | Allocated (kB) |
+| --- | ---: | --- | --- | ---: |
+| `(garbage collector)` | 44.7 | | `(anonymous)` | 7,863 |
+| `(anonymous)` | 29.4 | | `update_record` | 5,515 |
+| `update_record` | 16.9 | | `create_effect` | 4,754 |
+| `create_effect` | 13.6 | | `create_item` | 4,019 |
+| `update_reaction` | 11.9 | | `push` | 1,708 |
+| `update_dependencies` | 7.0 | | `update_reaction` | 1,540 |
+| `set_node_value` | 6.2 | | `next` | 1,288 |
+| `create_item` | 5.9 | | `set` | 1,021 |
+| `update_effect` | 5.0 | | `map` | 942 |
+| `#commit` | 4.0 | | `get` | 899 |
 
 **Svelte 5.60.0**: most self time, then most allocated bytes
 
 | Function | Self (ms) | | Function | Allocated (kB) |
 | --- | ---: | --- | --- | ---: |
-| `(garbage collector)` | 32.4 | | `(anonymous)` | 7,326 |
-| `(anonymous)` | 13.4 | | `update_record` | 5,813 |
-| `update_record` | 12.1 | | `create_effect` | 4,742 |
-| `update_reaction` | 5.4 | | `create_item` | 4,003 |
-| `create_effect` | 4.3 | | `update_reaction` | 1,331 |
-| `set_node_value` | 3.5 | | `push` | 1,167 |
-| `listener` | 2.8 | | `next` | 1,031 |
-| `#commit` | 2.7 | | `set` | 1,008 |
-| `update_dependencies` | 2.4 | | `get` | 987 |
-| `#process_step` | 2.4 | | `map` | 838 |
+| `(garbage collector)` | 33.1 | | `(anonymous)` | 7,167 |
+| `update_record` | 16.6 | | `update_record` | 6,171 |
+| `(anonymous)` | 14.5 | | `create_effect` | 4,887 |
+| `update_reaction` | 11.3 | | `create_item` | 4,212 |
+| `update_dependencies` | 8.0 | | `push` | 1,510 |
+| `create_effect` | 5.0 | | `update_reaction` | 1,388 |
+| `set_node_value` | 4.7 | | `next` | 1,031 |
+| `create_item` | 3.5 | | `map` | 1,002 |
+| `#process_step` | 3.4 | | `set` | 991 |
+| `update_effect` | 3.0 | | `get` | 875 |

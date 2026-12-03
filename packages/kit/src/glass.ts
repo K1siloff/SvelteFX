@@ -91,12 +91,14 @@ export interface GlassProps extends Partial<GlassSettings> {
 	mode?: GlassMode;
 }
 
+/** `true` when the page runs in the FiveM NUI browser (CitizenFX), not in `vite dev`. */
 export const isFiveM: boolean =
 	typeof window !== 'undefined' &&
 	(typeof (window as unknown as { GetParentResourceName?: unknown }).GetParentResourceName ===
 		'function' ||
 		/CitizenFX/i.test(navigator.userAgent));
 
+/** Default settings of each glass mode, used by `Glass.svelte` and `data-glass`. */
 export const GLASS_MODES: Record<GlassMode, GlassSettings> = {
 	blur: {
 		blur: 14,

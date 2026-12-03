@@ -202,6 +202,7 @@ export interface Visibility extends Readable<boolean> {
 type Handler = (data: any, name: string) => void;
 type MockHandler = (payload: any) => unknown;
 
+/** Returned by `createBridge`. `dispose()` stops every listener, store and sync it created. */
 export interface Bridge<C extends BridgeContract = BridgeContract> {
 	readonly resource: string;
 	readonly inNui: boolean;
@@ -321,6 +322,12 @@ function default_on_error(error: unknown, context: ErrorContext) {
 	console.error(`[sveltefx] ${context.kind} "${context.name}":`, error);
 }
 
+/**
+ * Creates the bridge between the page and the resource's Lua scripts: messages from
+ * `SvelteFX.send` (`on`, `store`, `sync`), callbacks answered by `SvelteFX.register` (`call`), UI
+ * visibility and focus (`visibility`). Pass a contract type to type every name and payload. Outside
+ * FiveM (`vite dev`) calls are answered by the mocks of `mock()`.
+ */
 export function createBridge<C extends BridgeContract = BridgeContract>(
 	options: BridgeOptions<C> = {}
 ): Bridge<C> {
@@ -633,7 +640,14 @@ export function createBridge<C extends BridgeContract = BridgeContract>(
 				throw new NuiCallbackError(name, 'request failed', { cause: error });
 			}
 
-			if (!response.ok) throw new NuiCallbackError(name, `HTTP ${response.status}`);
+			if (!response.ok) {
+				// what FiveM answers for a name no client script of the resource registered
+				const hint =
+					response.status === 404
+						? ` (is it registered in ${resource} with SvelteFX.register or RegisterNUICallback?)`
+						: '';
+				throw new NuiCallbackError(name, `HTTP ${response.status}${hint}`);
+			}
 
 			const text = await response.text();
 			if (text === '') return undefined;

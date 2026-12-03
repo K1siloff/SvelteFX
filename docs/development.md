@@ -39,6 +39,7 @@ node scripts/upstream-sync.mjs     # adds the read-only upstream remote
 | `pnpm check:boundaries`          | what each package may import ([packages.md](packages.md))                                                 |
 | `pnpm check:treeshake`           | per-feature bundles and their gzip budgets (after `pnpm build`)                                           |
 | `pnpm build:examples`            | builds the examples (`minimal`, `hud`, `kit`, `phone`) into ready-to-start FiveM resources                |
+| `pnpm pack:examples`             | zips each built example into `release/<resource>.zip`, for the GitHub release                             |
 | `pnpm ship`                      | validates the current commit like CI (build, types, lint, tests, Lua, examples), then pushes it to `main` |
 | `pnpm bench:nui`                 | SvelteFX vs Svelte vs React on NUI workloads; writes `benchmarks/nui/results/`                            |
 | `pnpm bench:overhead`            | cost of the bridge alone, page and Lua 5.5; writes `benchmarks/nui/results/overhead.md`                   |

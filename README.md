@@ -78,7 +78,7 @@ What a FiveM NUI page gets without adding libraries:
 | New project with its Lua side                                | `create-sveltefx` (three templates)                                             | `create-vite` (web page only)                                       |
 | Concurrent rendering priorities                              | not covered                                                                     | `useTransition`, `useDeferredValue`                                 |
 
-Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md); package boundaries: [`docs/packages.md`](docs/packages.md). Moving an existing NUI (React or Svelte): [`docs/migration.md`](docs/migration.md); GTA V Enhanced and Legacy: [`docs/fivem/runtimes.md`](docs/fivem/runtimes.md).
+New here: [`docs/getting-started.md`](docs/getting-started.md) goes from a clone to a page running in game. Everything the packages export: [API reference](docs/api/README.md). Create a resource with [`@sveltefx/create`](packages/create), or start with [`examples/minimal`](examples/minimal), then the [bridge documentation](packages/fivem-bridge/README.md), then [`examples/kit`](examples/kit) and the [kit documentation](packages/kit/README.md). Development setup: [`docs/development.md`](docs/development.md); debugging: [`docs/debugging.md`](docs/debugging.md); state patterns: [`docs/state.md`](docs/state.md); package boundaries: [`docs/packages.md`](docs/packages.md). Moving an existing NUI (React or Svelte): [`docs/migration.md`](docs/migration.md); GTA V Enhanced and Legacy: [`docs/fivem/runtimes.md`](docs/fivem/runtimes.md).
 
 ## Measured performance
 
@@ -86,23 +86,23 @@ Main-thread time while each scenario runs, in ms (median of 11 runs in headless 
 
 | Scenario                                                     | SvelteFX  | SvelteFX runtime only | Svelte 5.60.0 | React 19.3.1 |
 | ------------------------------------------------------------ | --------- | --------------------- | ------------- | ------------ |
-| HUD, 8 fields, 1 message each per frame                      | **95.0**  | 96.2                  | 99.6          | 118.6        |
-| HUD, 4 messages per field per frame                          | **126.9** | 155.9                 | 165.3         | 218.5        |
-| HUD, full stack (each app gets what its Lua side sends)      | **76.2**  | 92.7                  | 93.6          | 113.5        |
-| Inventory, 4 slot patches per frame                          | **243.9** | 245.7                 | 244.4         | 284.3        |
-| Inventory patches, full stack (each app gets what Lua sends) | **244.1** | 248.8                 | 244.5         | 284.7        |
-| Inventory of 500 slots resent whole every frame              | **65.5**  | 135.3                 | 130.5         | 69.8         |
-| 100-row panel opened/closed every frame                      | **180.0** | 184.0                 | 185.5         | 190.1        |
+| HUD, 8 fields, 1 message each per frame                      | **161.4** | 164.1                 | 168.7         | 197.4        |
+| HUD, 4 messages per field per frame                          | **205.7** | 244.0                 | 253.5         | 313.2        |
+| HUD, full stack (each app gets what its Lua side sends)      | **79.3**  | 93.8                  | 90.9          | 125.1        |
+| Inventory, 4 slot patches per frame                          | 257.6     | **251.1**             | 257.2         | 310.6        |
+| Inventory patches, full stack (each app gets what Lua sends) | **236.9** | 243.7                 | 237.1         | 286.8        |
+| Inventory of 500 slots resent whole every frame              | **70.0**  | 131.9                 | 144.6         | 74.8         |
+| 100-row panel opened/closed every frame                      | 206.7     | 215.0                 | **198.9**     | 201.1        |
 | JS bundle of the benchmark app, gzip (kB)                    | 19.6      | **14.9**              | 15.0          | 68.1         |
-| Mounted after navigation (ms)                                | 11.7      | 11.5                  | **11.0**      | 23.3         |
+| Mounted after navigation (ms)                                | 12.9      | **11.6**              | 11.8          | 24.5         |
 
-SvelteFX has the best median in every scenario. Where it is clearly ahead, the gain comes from the bridge: updates applied at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600), `sveltefx.lua` batches a tick into one message (`hud-stack`), and `sync` writes only the values that changed (`inventory-replace`: 2× faster than Svelte). The SvelteFX app writes HUD values straight into `$state` with `bridge.on(..., { coalesce: 'frame' })`, like the Svelte app does, without stores.
+Ahead of Svelte and React where the bridge has something to do: updates applied at most once per frame (`hud-burst`: 2,400 DOM writes instead of 9,600, 19 % less main-thread time than Svelte, 34 % less than React), `sveltefx.lua` batches a tick into one message (`hud-stack`: 13 % less than Svelte, 37 % less than React), and `sync` writes only the values that changed (`inventory-replace`: twice as fast as Svelte, ahead of React with memoised rows). The SvelteFX app writes HUD values straight into `$state` with `bridge.on(..., { coalesce: 'frame' })`, like the Svelte app does, without stores. Against React, SvelteFX is ahead in every scenario but `open-close`, a tie.
 
-The runtime alone performs like npm Svelte (its column stays within run-to-run variation of Svelte's everywhere) and is slightly smaller: 14.9 kB gzip against 15.0, because it includes upstream fixes merged after the 5.60.0 release. Its compiler output is identical to upstream at the same commit ([compiler comparison](benchmarks/compiler/results.md)).
+Ties (medians within run-to-run variation, ranges overlapping): `inventory-patch` and `inventory-stack` against Svelte, `open-close` and mount time against Svelte and React. For `open-close`, a separate run of that scenario alone with 21 runs gives SvelteFX 203.1, runtime only 202.5, Svelte 206.1 and React 205.8 ms: within 2 % of each other.
 
-Within run-to-run variation (ranges overlap, treat as ties): `inventory-patch` and `inventory-stack` against Svelte, `open-close`, and `inventory-replace` against React with memoised rows.
+The runtime alone performs like npm Svelte in time and allocates less: one allocation change in `Batch` ([decision 0005](docs/decisions/0005-lazy-batch-collections.md)) cuts 13–17 % of the bytes allocated when messages arrive one by one ([profile](benchmarks/nui/results/profile.md): 72 MB instead of 87 MB in `hud-burst`), so the garbage collector runs less often during long sessions. It is also slightly smaller, 14.9 kB gzip against 15.0, with upstream fixes merged after the 5.60.0 release. Its compiler output is identical to upstream at the same commit ([compiler comparison](benchmarks/compiler/results.md)).
 
-Not ahead of Svelte: mount time (ranges overlap: 10.8–12.3 vs 9.7–12.6 ms) and the bundle of the full SvelteFX app. Its extra 4.6 kB gzip is the bridge (validation, typed calls, timeouts, mocks, `sync`, inspector), which a bare `message` listener does not have; [output-size.md](docs/architecture/output-size.md) shows where those bytes go and how to cut them. Each app is built with the same Vite settings.
+Not ahead of Svelte: the bundle of the full SvelteFX app. Its extra 4.6 kB gzip is the bridge (validation, typed calls, timeouts, mocks, `sync`, inspector), which a bare `message` listener does not have; [output-size.md](docs/architecture/output-size.md) shows where those bytes go. Each app is built with the same Vite settings. Absolute times vary between runs with the load of the machine (this run was slower overall than earlier ones); compare apps within one run.
 
 Environment: AMD Ryzen 7 9800X3D 8-Core Processor, Windows_NT 10.0.26300 (x64), Chromium 151.0.7922.34 (headless, Playwright), Node v26.11.1. Full tables, min–max ranges, script and layout times: [`benchmarks/nui/results/latest.md`](benchmarks/nui/results/latest.md); raw data: [`latest.json`](benchmarks/nui/results/latest.json); method: [`benchmarks/nui/run.mjs`](benchmarks/nui/run.mjs). Run it yourself with `pnpm bench:nui`.
 
@@ -766,7 +766,7 @@ Checkboxes represent planned work. They should only be checked when the work is 
 - [x] Add optional development metadata for DevTools.
 - [x] Investigate generated-code size.
 - [x] Benchmark compiler output against upstream.
-- [ ] Investigate safe compile-time optimizations.
+- [x] Investigate safe compile-time optimizations.
 - [ ] Add tests for every compiler optimization.
 - [x] Ensure development instrumentation can be removed from production builds.
 - [x] Document compiler differences from upstream.
@@ -918,11 +918,11 @@ Checkboxes represent planned work. They should only be checked when the work is 
 
 **Objective:** prepare a stable public framework.
 
-- [ ] Finalize public APIs.
-- [ ] Finalize compatibility policy.
+- [x] Finalize public APIs.
+- [x] Finalize compatibility policy.
 - [x] Complete migration documentation.
-- [ ] Complete API documentation.
-- [ ] Publish installation and setup guides.
+- [x] Complete API documentation.
+- [x] Publish installation and setup guides.
 - [ ] Publish example resources.
 - [x] Audit dependencies.
 - [x] Review license and attribution requirements.

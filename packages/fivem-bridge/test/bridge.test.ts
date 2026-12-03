@@ -382,7 +382,9 @@ describe('NUI -> Lua calls', () => {
 		const { bridge } = nui_setup(async () => responses.shift()!);
 		await expect(bridge.call('ping')).resolves.toBeUndefined();
 		await expect(bridge.call('ping')).rejects.toThrow('not enough money');
-		await expect(bridge.call('ping')).rejects.toThrow('HTTP 404');
+		await expect(bridge.call('ping')).rejects.toThrow(
+			/^NUI callback "ping" failed: HTTP 404 \(is it registered in .+ with SvelteFX\.register or RegisterNUICallback\?\)$/
+		);
 		await expect(bridge.call('ping')).rejects.toThrow('not valid JSON');
 	});
 

@@ -22,6 +22,32 @@ Production builds stay free of this instrumentation, and that is checked rather 
 - They work with the forked `svelte` package and, unless their documentation says otherwise, with the upstream `svelte` release the fork is based on.
 - The bridge wire format (`PROTOCOL` in `@sveltefx/fivem-bridge`, `SvelteFX.protocol` in `sveltefx.lua`) is versioned separately. A change to the format increments the protocol number; the Lua and TypeScript halves must then be updated together.
 
-## Before the first stable release
+## What is public
 
-This policy becomes binding at `1.0.0`. Until then it describes how the project already works, and it may be refined.
+The public API is what an application can reach without a deep import, and nothing else:
+
+- every export of the entry points in each package's `exports`, and the props of the kit components: all of it is listed in the [API reference](api/README.md), generated from the published declarations, so an export cannot be added or changed without the reference changing in the same commit;
+- the Lua functions of `sveltefx.lua` documented in the [bridge README](../packages/fivem-bridge/README.md) (`SvelteFX.send`, `queue`, `register`, `setVisible`, …);
+- the options of `sveltefx()` and of `@sveltefx/create`.
+
+Not public, and free to change in any release: files reached by a deep import (`@sveltefx/kit/dist/…`), the DevTools hook `globalThis.__SVELTEFX_DEVTOOLS__` and the data it passes, the message envelope on the wire (covered by the protocol number instead), and the generated `sveltefx.legacy.lua`.
+
+## How public APIs change
+
+| Version      | Patch (`0.1.x`, `1.0.x`) | Minor (`0.x.0`, `1.x.0`)                                        | Major (`x.0.0`)                                                    |
+| ------------ | ------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `0.x`        | fixes only               | additions; breaking changes, each with a migration note         | —                                                                  |
+| `1.0` and on | fixes only               | additions; deprecations (`@deprecated`, shown in the reference) | removals and breaking changes, each deprecated in an earlier minor |
+
+The forked core follows upstream Svelte: its version says which upstream release it is based on, and it changes nothing that upstream does not ([Svelte compatibility](#svelte-compatibility)).
+
+## Supported environments
+
+| Where             | Supported                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Game              | FiveM, GTA V Enhanced, client scripts on Lua 5.5 (`sveltefx.lua`). GTA V Legacy (Lua 5.4) gets the generated `sveltefx.legacy.lua`, tested on a Lua 5.4 VM but not supported in game. |
+| NUI browser       | Chromium 103 or later, the default `chromium` of `@sveltefx/vite`; the build warns about features a lower version lacks ([runtimes.md](fivem/runtimes.md))                            |
+| Development pages | Current Chrome and Edge, the browsers the tests run in (`vite dev` with the bridge mocks)                                                                                             |
+| Build             | Node.js 20 or later, Vite 6 or later (tested with 7)                                                                                                                                  |
+
+This policy applies from the first release (`0.1.0`).

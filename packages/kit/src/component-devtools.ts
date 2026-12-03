@@ -277,6 +277,7 @@ export function setProfiling(on: boolean) {
 	profile.set(snapshot_profile());
 }
 
+/** Clears the recorded update times and flush counts. */
 export function resetProfile() {
 	stats.clear();
 	flushes = 0;

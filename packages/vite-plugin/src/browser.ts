@@ -2,6 +2,7 @@
 // developed in: features newer than that version work in `vite dev` and fail, or do nothing, in the
 // game. These checks read the source files, so each warning points at the line that uses it.
 
+/** A feature used by a source file that the configured NUI Chromium lacks. */
 export interface BrowserIssue {
 	/** What is used, as written in the source. */
 	feature: string;

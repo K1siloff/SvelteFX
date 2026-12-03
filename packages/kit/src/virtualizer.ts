@@ -15,6 +15,7 @@ export interface VirtualizerOptions {
 	gap?: number;
 }
 
+/** Returned by `createVirtualizer`. */
 export interface Virtualizer {
 	readonly count: number;
 	readonly rows: number;
@@ -38,6 +39,11 @@ export interface Virtualizer {
 	offsetFor(index: number, viewport: number, current: number, align?: ScrollAlign): number;
 }
 
+/**
+ * Layout of a virtual list or grid with items of different sizes: which rows to render for a
+ * scroll position, and the offset of each. Measured sizes update it in O(log n). `VirtualList.svelte`
+ * is built on it; use it directly for a custom list.
+ */
 export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
 	let count = 0;
 	let columns = 1;

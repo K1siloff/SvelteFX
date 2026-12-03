@@ -29,9 +29,9 @@ Applications use the forked compiler and runtime by aliasing the `svelte` depend
 2. **Green main**: the last `pnpm ship` passed and CI is green on that commit, including `check:compiler` (compiler output identical to the upstream base) and `check-production` (no development code in production builds).
 3. **Dependencies**: `pnpm audit --prod` reports nothing. Licenses: each published package contains `LICENSE.md`.
 4. **Benchmarks**: `pnpm bench:nui` run on the release commit and committed; the release notes quote `benchmarks/nui/results/latest.md`.
-5. **In game**: each example resource started in FiveM (GTA V Enhanced; GTA V Legacy with `sveltefx.legacy.lua`): page loads, Lua and page messages, focus given and released, `restart <resource>` leaves no cursor, glass shows the game. Note `navigator.userAgent` from the NUI DevTools in the release notes.
+5. **In game**: each example resource started in FiveM (GTA V Enhanced): page loads, Lua and page messages, focus given and released, `restart <resource>` leaves no cursor, glass shows the game. Note `navigator.userAgent` from the NUI DevTools in the release notes.
 6. **Versions**: `pnpm changeset version`. The forked core takes `<upstream version>-fx.<n>`; `@sveltefx/*` packages follow their changesets.
-7. **Tag and notes**: tag `v<version>` on `main`; the GitHub release lists the upstream base commit, the intentional differences ([compatibility.md](compatibility.md)), the benchmark table and the Chromium version tested.
+7. **Tag and notes**: tag `v<version>` on `main`; the GitHub release lists the upstream base commit, the intentional differences ([compatibility.md](compatibility.md)), the benchmark table and the Chromium version tested. Attach the example resources: `pnpm build && pnpm build:examples && pnpm pack:examples` writes `release/<resource>.zip`, each a folder to drop into `resources/` (built page, `sveltefx.lua`, manifest, Lua).
 8. **Publish**: `pnpm -r publish --access public` from a clean checkout of the tag (the `@sveltefx` npm scope must belong to the project).
 
 Security fixes follow the same steps as a patch release, without waiting for other changes ([SECURITY.md](../SECURITY.md)).

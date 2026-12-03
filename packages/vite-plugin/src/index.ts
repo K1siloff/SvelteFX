@@ -3,6 +3,7 @@ import { findUnsupported } from './browser.js';
 
 export { findUnsupported, type BrowserIssue } from './browser.js';
 
+/** Options of the `sveltefx()` Vite plugin. */
 export interface SvelteFXViteOptions {
 	/**
 	 * Build output, relative to the Vite root. Point it inside your resource,

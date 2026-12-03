@@ -44,7 +44,7 @@ The helper references shrink further in the bundle: Rollup turns `import * as $`
 | `validate.js`                      |            405 | only with `validators`                                               |
 | `store.js`, `env.js`               |            481 | yes                                                                  |
 
-**Proposal (not applied):** move `sync`, the inspector and validation out of the bridge object into separate functions (`syncState(bridge, …)`, `inspect(bridge)`, a `validators` adapter), so that pages that do not use them do not carry them: about 2.9 KB minified (roughly 1 KB gzip) less for a page like `minimal`. It changes the public API of the bridge, so it waits for the API review before the first release (roadmap, phase 11).
+**Considered and not done for 0.1:** moving `sync`, the inspector and validation out of the bridge object into separate functions (`syncState(bridge, …)`, `inspect(bridge)`, a `validators` adapter) would spare pages that do not use them about 2.9 KB minified, roughly 1 KB gzip, for a page like `minimal`. The API review before the first release kept one object: `validators` and `inspect` are options of the typed contract, every method is found from `bridge.`, and 1 KB gzip is read from the resource folder, not downloaded. It can still be done later as an addition (new functions, the methods deprecated first, [compatibility.md](../compatibility.md)).
 
 ## Compile-time optimisations
 

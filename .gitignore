@@ -38,6 +38,7 @@ benchmarks/nui/apps/*/dist
 benchmarks/nui/apps/*/dist-debug
 benchmarks/nui/apps/*/dist-profile
 benchmarks/nui/results/partial.*
+release/
 packages/vite-plugin/test/.tmp
 packages/create/templates
 

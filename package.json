@@ -14,7 +14,7 @@
     "url": "git+https://github.com/K1siloff/SvelteFX.git"
   },
   "scripts": {
-    "build": "pnpm -r --filter=./packages/* build",
+    "build": "pnpm -r --filter=./packages/* build && node scripts/api-reference.mjs",
     "check": "cd packages/svelte && pnpm build && cd ../../ && pnpm -r check",
     "lint": "eslint && rsvelte format --check",
     "format": "rsvelte format",
@@ -25,6 +25,7 @@
     "test": "vitest run",
     "test:lua": "node packages/fivem-bridge/scripts/legacy-lua.mjs --check && python packages/fivem-bridge/test/lua/test_sveltefx.py && python packages/fivem-bridge/test/lua/test_sveltefx.py --legacy",
     "build:examples": "pnpm --filter \"sveltefx-example-*\" build",
+    "pack:examples": "node scripts/pack-examples.mjs",
     "bench:nui": "pnpm --filter sveltefx-bench-nui bench",
     "bench:overhead": "pnpm --filter sveltefx-bench-nui overhead",
     "bench:soak": "pnpm --filter sveltefx-bench-nui soak",
