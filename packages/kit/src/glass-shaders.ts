@@ -58,6 +58,91 @@ void main() {
   gl_FragColor = mix(texture2D(uPrev, vUv), c, uWeight);
 }`;
 
+/**
+ * Downscale without the page's own glass: in GTA V Enhanced the game image FiveM hands to WebGL
+ * already contains the NUI, so the glass would blur itself (and its dark panels) again every frame
+ * until black. Pixels under a glass element (and a margin) weigh 0; the result is premultiplied by
+ * the weight (alpha = share of game pixels) and mixed with the previous frame like DOWN.
+ */
+export const DOWN_MASK = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uSrc;
+uniform sampler2D uPrev;
+uniform vec2 uTexel;
+uniform float uWeight;
+uniform vec2 uRes;
+uniform vec4 uBox[${MAX_SHAPES}];
+uniform vec4 uA[${MAX_SHAPES}];
+uniform vec4 uC[${MAX_SHAPES}];
+uniform vec4 uD[${MAX_SHAPES}];
+uniform int uCount;
+uniform float uMargin;
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float free(vec2 uv) {
+  vec2 p = uv * uRes;
+  for (int i = 0; i < ${MAX_SHAPES}; i++) {
+    if (i >= uCount) break;
+    float d = sdRoundBox(p - uBox[i].xy, uBox[i].zw, uA[i].x);
+    d = max(d, sdRoundBox(p - uD[i].xy, uD[i].zw, uC[i].w));
+    if (d < uMargin) return 0.0;
+  }
+  return 1.0;
+}
+
+vec4 tap(vec2 uv) {
+  float w = free(uv);
+  return vec4(texture2D(uSrc, uv).rgb * w, w);
+}
+
+void main() {
+  vec2 o = uTexel;
+  vec4 c = 0.25 * (tap(vUv + vec2(-o.x, -o.y)) + tap(vUv + vec2(o.x, -o.y)) +
+                   tap(vUv + vec2(-o.x,  o.y)) + tap(vUv + vec2(o.x,  o.y)));
+  gl_FragColor = mix(texture2D(uPrev, vUv), c, uWeight);
+}`;
+
+/** Half size of a premultiplied level: one bilinear sample between 4 texels. */
+export const PULL = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+void main() {
+  gl_FragColor = texture2D(uTex, vUv);
+}`;
+
+/**
+ * Fills the holes of a premultiplied level from the next coarser filled one (push-pull): where the
+ * game was hidden by the page, the colours of its surroundings. Output: colour, alpha = coverage.
+ */
+export const PUSH = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform sampler2D uCoarse;
+uniform float uHasCoarse;
+void main() {
+  vec4 l = texture2D(uTex, vUv);
+  vec4 f = uHasCoarse > 0.5 ? texture2D(uCoarse, vUv) : vec4(0.0);
+  float a = l.a + (1.0 - l.a) * f.a;
+  vec3 rgb = (l.rgb + (1.0 - l.a) * f.rgb * f.a) / max(a, 1e-5);
+  gl_FragColor = vec4(rgb, a);
+}`;
+
+/** 1x1: one texel of the game image (the detection of the page in the game image). */
+export const READ = `
+precision highp float;
+uniform sampler2D uSrc;
+uniform vec2 uAt;
+void main() {
+  gl_FragColor = vec4(texture2D(uSrc, uAt).rgb, 1.0);
+}`;
+
 /** Separable gaussian blur (13 samples). */
 export const BLUR = `
 precision highp float;

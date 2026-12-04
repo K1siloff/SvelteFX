@@ -59,6 +59,13 @@ const RULES: Rule[] = [
 		pattern: /(?<![\w-])linear\(/g,
 		hint: 'springs from @sveltefx/kit (`springEasing`, `animate`) work without it'
 	},
+	{
+		feature: 'style:translate / style:scale / style:rotate',
+		since: 104,
+		in: 'js',
+		pattern: /(?<![\w-])style:(?:translate|scale|rotate)(?![\w-])/g,
+		hint: 'write `style:transform` instead'
+	},
 	{ feature: 'color-mix()', since: 111, in: 'css', pattern: /color-mix\(/g },
 	{
 		feature: 'oklch() / oklab() / lch() / lab()',

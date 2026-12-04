@@ -1952,6 +1952,14 @@ interface GlassEngineOptions {
 	toneDark: number;
 	/** After how many ms of black game image the game image is hooked again. */
 	rehookAfter: number;
+	/**
+	 * Leave the page's own glass out of the game image. In GTA V Enhanced the image FiveM hands to
+	 * WebGL already contains the NUI: blurring it would blur the glass and its panels again every
+	 * frame, down to black. Then the blur is made of the game around the glass elements (under them,
+	 * the colours of their surroundings, live). `'auto'` checks it with a marker pixel when the first
+	 * glass appears. Only for the game image.
+	 */
+	excludeUi: 'auto' | boolean;
 	/** Flip the game image if needed. */
 	flipX: boolean;
 	flipY: boolean;

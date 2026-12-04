@@ -55,6 +55,21 @@ describe('glass', () => {
 		expect(document.documentElement.classList.contains('lg-fallback')).toBe(false);
 	});
 
+	it('turns the CSS backdrop-filter off over the game, where FiveM draws it black', () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const html = document.documentElement;
+		const sheets = () => document.head.querySelectorAll('style[data-liquid-glass]').length;
+		const stop = startGlass({ source: 'game', autoBackdrop: true });
+		expect(html.classList.contains('lg-backdrop')).toBe(true);
+		expect(sheets()).toBe(1);
+		// not over the game: the page's own backdrop-filter is kept
+		configureGlass({ autoBackdrop: false });
+		expect(html.classList.contains('lg-backdrop')).toBe(false);
+		stop();
+		expect(sheets()).toBe(0);
+		configureGlass({ source: null });
+	});
+
 	it('keeps engine options for the next start, and startGlass holds the engine', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		configureGlass({ temporal: 0.8, modes: { blur: { blur: 20 } } });

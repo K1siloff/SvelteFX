@@ -54,6 +54,16 @@ describe('findUnsupported', () => {
 		expect(findUnsupported(css, 'css', 120)).toEqual([]);
 	});
 
+	it('reports style:translate / scale / rotate directives of a template', () => {
+		const component = '<span style:translate="{x}px 0" style:transform="scale(2)"></span>';
+		const issues = findUnsupported(component, 'svelte', 103);
+		expect(issues.map((i) => [i.feature, i.column])).toEqual([
+			['style:translate / style:scale / style:rotate', 7]
+		]);
+		expect(issues[0].message).toContain('style:transform');
+		expect(findUnsupported(component, 'svelte', 104)).toEqual([]);
+	});
+
 	it('always reports backdrop-filter, which has nothing to blur over the game', () => {
 		const [issue] = findUnsupported('.x { backdrop-filter: blur(8px) }', 'css', 130);
 		expect(issue.feature).toBe('backdrop-filter');

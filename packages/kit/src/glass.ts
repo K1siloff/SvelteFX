@@ -7,7 +7,19 @@
 // probes (1 and 48x27 pixels) leave the GPU, a few times per second.
 //
 // From liquidglass-nui. Outside FiveM, the glass shows a canvas or an image (`source`).
-import { BLUR, COPY, DOWN, FINAL, FLAG, MAX_SHAPES, VERT } from './glass-shaders.js';
+import {
+	BLUR,
+	COPY,
+	DOWN,
+	DOWN_MASK,
+	FINAL,
+	FLAG,
+	MAX_SHAPES,
+	PULL,
+	PUSH,
+	READ,
+	VERT
+} from './glass-shaders.js';
 
 /** How an element is drawn. */
 export type GlassMode =
@@ -69,6 +81,14 @@ export interface GlassEngineOptions {
 	toneDark: number;
 	/** After how many ms of black game image the game image is hooked again. */
 	rehookAfter: number;
+	/**
+	 * Leave the page's own glass out of the game image. In GTA V Enhanced the image FiveM hands to
+	 * WebGL already contains the NUI: blurring it would blur the glass and its panels again every
+	 * frame, down to black. Then the blur is made of the game around the glass elements (under them,
+	 * the colours of their surroundings, live). `'auto'` checks it with a marker pixel when the first
+	 * glass appears. Only for the game image.
+	 */
+	excludeUi: 'auto' | boolean;
 	/** Flip the game image if needed. */
 	flipX: boolean;
 	flipY: boolean;
@@ -150,6 +170,7 @@ const DEFAULTS: GlassEngineOptions = {
 	toneBright: 0.62,
 	toneDark: 0.5,
 	rehookAfter: 3000,
+	excludeUi: 'auto',
 	flipX: false,
 	flipY: false,
 	drawBackground: null,
@@ -158,6 +179,8 @@ const DEFAULTS: GlassEngineOptions = {
 	zIndex: -1
 };
 
+const MARK_SIZE = 4;
+const MARK_FRAMES = 40;
 const PROBE_W = 48;
 const PROBE_H = 27;
 
@@ -283,6 +306,18 @@ function parse_backdrop(value: string) {
 	return result;
 }
 
+type Backdrop = NonNullable<ReturnType<typeof parse_backdrop>>;
+
+/**
+ * Over the game the page is transparent, and the NUI browser draws a CSS `backdrop-filter` as an
+ * opaque black area (the element's layer grown by the blur radius) instead of a blur. While the
+ * engine replaces them, every `backdrop-filter` of the page is turned off by this sheet; the scan
+ * reads their values with the sheet disabled.
+ */
+const TAKEOVER_CSS =
+	'html.lg-backdrop *,html.lg-backdrop *::before,html.lg-backdrop *::after' +
+	'{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+
 const read_backdrop = (style: CSSStyleDeclaration) =>
 	style.getPropertyValue('backdrop-filter') || style.getPropertyValue('-webkit-backdrop-filter');
 
@@ -313,10 +348,16 @@ export class GlassEngine {
 	#page_changed = true;
 	#observer: MutationObserver | null = null;
 	#last_time = 0;
-	#backdrop_elements: HTMLElement[] = [];
+	#backdrop_elements: Array<{ element: HTMLElement; filter: Backdrop }> = [];
+	/** Turns the CSS `backdrop-filter` off while the engine draws it (see `#take_over`). */
+	#takeover: HTMLStyleElement | null = null;
 	#frame_callbacks = new Set<(time: number) => void>();
 
 	#flag_program!: Program;
+	#mask_program!: Program;
+	#pull_program!: Program;
+	#push_program!: Program;
+	#read_program!: Program;
 	#copy_program!: Program;
 	#down_program!: Program;
 	#blur_program!: Program;
@@ -327,7 +368,21 @@ export class GlassEngine {
 	#frames: [Target, Target] | null = null;
 	#frame_index = 0;
 	#has_frame = false;
-	#low: { scale: number; history: [Target, Target]; b: Target; c: Target } | null = null;
+	#low: {
+		scale: number;
+		history: [Target, Target];
+		b: Target;
+		c: Target;
+		/** Masked mode: coarser premultiplied levels (index 0 unused) and their filled versions. */
+		levels?: Target[];
+		fills?: Target[];
+	} | null = null;
+	#history_masked = false;
+	/** Does the game image contain the page (GTA V Enhanced)? null: not checked yet. */
+	#ui_in_frame: boolean | null = null;
+	#mark_frames = 0;
+	#read_target: Target | null = null;
+	#read_pixels = new Uint8Array(4);
 	#history_index = 0;
 	#history_valid = false;
 
@@ -388,6 +443,7 @@ export class GlassEngine {
 
 		this.#setup_gl();
 		this.#on_resize();
+		this.#take_over();
 		this.#scan();
 		this.#scan_timer = window.setInterval(this.#scan, this.options.scanInterval);
 		this.#frame = requestAnimationFrame(this.#loop);
@@ -405,7 +461,8 @@ export class GlassEngine {
 		if ('source' in options && options.source !== previous_source && this.#ready) {
 			this.#setup_source();
 		}
-		if ('autoBackdrop' in options) {
+		if ('autoBackdrop' in options || 'source' in options) {
+			this.#take_over();
 			this.#page_changed = true;
 			this.#scan();
 		}
@@ -445,6 +502,9 @@ export class GlassEngine {
 		removeEventListener('resize', this.#on_resize);
 		this.#gl?.getExtension('WEBGL_lose_context')?.loseContext();
 		this.canvas.remove();
+		this.#takeover?.remove();
+		this.#takeover = null;
+		document.documentElement.classList.remove('lg-backdrop');
 		this.#ready = false;
 		this.#frame_callbacks.clear();
 		document.documentElement.classList.remove('lg-active', 'lg-waiting', 'lg-fallback');
@@ -476,7 +536,23 @@ export class GlassEngine {
 
 	#on_restored = () => this.#setup_gl();
 
-	/** Finds the elements with a CSS `backdrop-filter`. */
+	/**
+	 * Turns the page's CSS `backdrop-filter` off while the engine draws them over the game image
+	 * (they would show as black areas there), and back on otherwise.
+	 */
+	#take_over() {
+		// over the game a CSS backdrop-filter never blurs anything: off even if WebGL failed
+		const on = this.options.autoBackdrop && this.options.source === 'game';
+		document.documentElement.classList.toggle('lg-backdrop', on);
+		if (on && !this.#takeover) {
+			const style = (this.#takeover = document.createElement('style'));
+			style.setAttribute('data-liquid-glass', '');
+			style.textContent = TAKEOVER_CSS;
+			document.head.append(style);
+		}
+	}
+
+	/** Finds the elements with a CSS `backdrop-filter` and reads their values. */
 	#scan = () => {
 		if (!this.options.autoBackdrop) {
 			this.#backdrop_elements = [];
@@ -484,17 +560,24 @@ export class GlassEngine {
 		}
 		if (!this.#page_changed) return;
 		this.#page_changed = false;
-		const found: HTMLElement[] = [];
-		for (const element of document.body.getElementsByTagName('*')) {
-			if (
-				!(element instanceof HTMLElement) ||
-				element === this.canvas ||
-				element.hasAttribute('data-glass')
-			) {
-				continue;
+		const found: Array<{ element: HTMLElement; filter: Backdrop }> = [];
+		// the values as the page's CSS sets them, not as the takeover sheet turns them off
+		const sheet = this.#takeover?.sheet;
+		if (sheet) sheet.disabled = true;
+		try {
+			for (const element of document.body.getElementsByTagName('*')) {
+				if (
+					!(element instanceof HTMLElement) ||
+					element === this.canvas ||
+					element.hasAttribute('data-glass')
+				) {
+					continue;
+				}
+				const filter = parse_backdrop(read_backdrop(getComputedStyle(element)));
+				if (filter) found.push({ element, filter });
 			}
-			const value = read_backdrop(getComputedStyle(element));
-			if (value && value !== 'none') found.push(element);
+		} finally {
+			if (sheet) sheet.disabled = false;
 		}
 		this.#backdrop_elements = found;
 	};
@@ -527,6 +610,10 @@ export class GlassEngine {
 			this.#down_program = create_program(gl, DOWN);
 			this.#blur_program = create_program(gl, BLUR);
 			this.#final_program = create_program(gl, FINAL);
+			this.#mask_program = create_program(gl, DOWN_MASK);
+			this.#pull_program = create_program(gl, PULL);
+			this.#push_program = create_program(gl, PUSH);
+			this.#read_program = create_program(gl, READ);
 
 			gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 			gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -538,6 +625,7 @@ export class GlassEngine {
 			this.#flag = this.#probe_target = this.#frames = this.#low = null;
 			this.#has_frame = this.#history_valid = this.#good_frame = false;
 			this.#flag = this.#create_target(1, 1);
+			this.#read_target = this.#create_target(1, 1);
 			this.#probe_target = this.#create_target(PROBE_W, PROBE_H);
 			this.#setup_source();
 			this.#ready = true;
@@ -772,13 +860,11 @@ export class GlassEngine {
 		}
 
 		// 2. CSS backdrop-filter, replaced
-		for (const element of this.#backdrop_elements) {
+		for (const { element, filter } of this.#backdrop_elements) {
 			if (list.length >= MAX_SHAPES) break;
 			if (!element.isConnected) continue;
 			const measured = this.#measure(element);
 			if (!measured) continue;
-			const filter = parse_backdrop(read_backdrop(measured.style));
-			if (!filter) continue;
 			add(
 				element,
 				measured,
@@ -993,11 +1079,30 @@ export class GlassEngine {
 		}
 		this.#set_waiting(false);
 
+		// Shapes as uniforms (the masked downscale needs them too)
+		const u = this.#uniforms;
+		u.box.fill(0);
+		list.forEach((shape, i) => {
+			u.box.set(shape.box, i * 4);
+			u.a.set(shape.a, i * 4);
+			u.b.set(shape.b, i * 4);
+			u.c.set(shape.c, i * 4);
+			u.d.set(shape.d, i * 4);
+		});
+
+		// Does the game image contain the page (GTA V Enhanced)? Checked once with a marker pixel
+		const detecting = this.#is_game && options.excludeUi === 'auto' && this.#ui_in_frame === null;
+		if (detecting) this.#check_marker(W, H);
+		const masked =
+			this.#is_game &&
+			(options.excludeUi === true || (options.excludeUi === 'auto' && this.#ui_in_frame !== false));
+
 		// 3. Blur: downscale smoothed over time, then 2 x (horizontal + vertical)
 		const sigma = max_blur * this.dpr;
 		const has_blur = sigma > 0.5;
+		let src_texture: WebGLTexture = base;
 		let blur_texture: WebGLTexture = base;
-		if (has_blur) {
+		if (has_blur || masked) {
 			const scale = Math.max(1, Math.min(8, Math.floor(sigma / 3)));
 			const w = Math.max(1, Math.ceil(W / scale));
 			const h = Math.max(1, Math.ceil(H / scale));
@@ -1012,7 +1117,9 @@ export class GlassEngine {
 						this.#low.history[0],
 						this.#low.history[1],
 						this.#low.b,
-						this.#low.c
+						this.#low.c,
+						...(this.#low.levels ?? []),
+						...(this.#low.fills ?? [])
 					]) {
 						this.#delete_target(target);
 					}
@@ -1026,13 +1133,18 @@ export class GlassEngine {
 				this.#history_valid = false;
 			}
 			const low = this.#low;
+			if (masked !== this.#history_masked) {
+				// premultiplied history (masked) and plain history do not mix
+				this.#history_masked = masked;
+				this.#history_valid = false;
+			}
 			const weight =
 				this.#is_game && this.#history_valid
 					? 1 - Math.pow(1 - Math.min(1, Math.max(0.01, options.temporal)), dt / 16.67)
 					: 1;
 			const previous = low.history[this.#history_index];
 			const next = low.history[1 - this.#history_index];
-			const down = this.#down_program;
+			const down = masked ? this.#mask_program : this.#down_program;
 			gl.useProgram(down.program);
 			this.#bind(0, base);
 			this.#bind(1, previous.texture);
@@ -1040,43 +1152,53 @@ export class GlassEngine {
 			gl.uniform1i(down.uniform('uPrev'), 1);
 			gl.uniform2f(down.uniform('uTexel'), (scale * 0.25) / W, (scale * 0.25) / H);
 			gl.uniform1f(down.uniform('uWeight'), weight);
+			if (masked) {
+				gl.uniform2f(down.uniform('uRes'), W, H);
+				gl.uniform4fv(down.uniform('uBox[0]'), u.box);
+				gl.uniform4fv(down.uniform('uA[0]'), u.a);
+				gl.uniform4fv(down.uniform('uC[0]'), u.c);
+				gl.uniform4fv(down.uniform('uD[0]'), u.d);
+				gl.uniform1i(down.uniform('uCount'), list.length);
+				// the edge of an element and its anti-aliasing stay out too
+				gl.uniform1f(down.uniform('uMargin'), 3 * this.dpr + scale);
+			}
 			this.#draw(next, w, h);
 			this.#history_index = 1 - this.#history_index;
 			this.#history_valid = true;
 
-			const blur = this.#blur_program;
-			gl.useProgram(blur.program);
-			gl.uniform1i(blur.uniform('uTex'), 0);
-			const step = sigma / scale / Math.SQRT2 / 3;
 			let from = next;
-			for (let i = 0; i < 2; i++) {
-				this.#bind(0, from.texture);
-				gl.uniform2f(blur.uniform('uStep'), step / w, 0);
-				this.#draw(low.b, w, h);
-				this.#bind(0, low.b.texture);
-				gl.uniform2f(blur.uniform('uStep'), 0, step / h);
-				this.#draw(low.c, w, h);
-				from = low.c;
+			if (masked) {
+				from = this.#fill_holes(next, w, h);
+				src_texture = from.texture;
+				blur_texture = from.texture;
 			}
-			blur_texture = low.c.texture;
+			if (has_blur) {
+				const blur = this.#blur_program;
+				gl.useProgram(blur.program);
+				gl.uniform1i(blur.uniform('uTex'), 0);
+				const step = sigma / scale / Math.SQRT2 / 3;
+				for (let i = 0; i < 2; i++) {
+					this.#bind(0, from.texture);
+					gl.uniform2f(blur.uniform('uStep'), step / w, 0);
+					this.#draw(low.b, w, h);
+					this.#bind(0, low.b.texture);
+					gl.uniform2f(blur.uniform('uStep'), 0, step / h);
+					this.#draw(low.c, w, h);
+					from = low.c;
+				}
+				blur_texture = low.c.texture;
+			}
+			if (masked && has_blur) {
+				// the sharp image is not the game here (it holds the page): every element takes the full blur
+				for (let i = 0; i < list.length; i++) u.a[i * 4 + 2] = 1;
+			}
 		} else {
 			this.#history_valid = false;
 		}
 
-		// 4. Final pass
-		const u = this.#uniforms;
-		u.box.fill(0);
-		list.forEach((shape, i) => {
-			u.box.set(shape.box, i * 4);
-			u.a.set(shape.a, i * 4);
-			u.b.set(shape.b, i * 4);
-			u.c.set(shape.c, i * 4);
-			u.d.set(shape.d, i * 4);
-		});
-
 		const final = this.#final_program;
 		gl.useProgram(final.program);
-		this.#bind(0, base);
+		this.#bind(0, src_texture);
 		this.#bind(1, blur_texture);
 		gl.uniform1i(final.uniform('uSrc'), 0);
 		gl.uniform1i(final.uniform('uBlurTex'), 1);
@@ -1122,7 +1244,80 @@ export class GlassEngine {
 			this.#draw(null, W, H);
 			gl.disable(gl.SCISSOR_TEST);
 		}
+		if (detecting) this.#draw_marker();
 		gl.activeTexture(gl.TEXTURE0);
+	}
+
+	/** Marker of the detection: 4 x 4 magenta pixels in the bottom left corner, a few frames. */
+	#draw_marker() {
+		const gl = this.#gl!;
+		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+		gl.enable(gl.SCISSOR_TEST);
+		gl.scissor(0, 0, MARK_SIZE, MARK_SIZE);
+		gl.clearColor(1, 0, 1, 1);
+		gl.clear(gl.COLOR_BUFFER_BIT);
+		gl.clearColor(0, 0, 0, 0);
+		gl.disable(gl.SCISSOR_TEST);
+	}
+
+	/** Reads the game image under the marker: the marker there means the page is in it. */
+	#check_marker(W: number, H: number) {
+		const gl = this.#gl!;
+		const read = this.#read_program;
+		gl.useProgram(read.program);
+		this.#bind(0, this.#source_texture);
+		gl.uniform1i(read.uniform('uSrc'), 0);
+		gl.uniform2f(read.uniform('uAt'), MARK_SIZE / 2 / W, MARK_SIZE / 2 / H);
+		this.#draw(this.#read_target, 1, 1);
+		gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.#read_pixels);
+		const [r, g, b] = this.#read_pixels;
+		if (r > 200 && g < 60 && b > 200) this.#ui_in_frame = true;
+		else if (++this.#mark_frames > MARK_FRAMES) this.#ui_in_frame = false;
+	}
+
+	/**
+	 * Push-pull: the premultiplied low image (alpha = share of game pixels) is halved down to a few
+	 * texels, then every level fills its holes from the coarser one. Returns the filled image.
+	 */
+	#fill_holes(source: Target, w: number, h: number): Target {
+		const gl = this.#gl!;
+		const low = this.#low!;
+		if (!low.levels || !low.fills) {
+			const levels: Target[] = [source];
+			const fills: Target[] = [this.#create_target(w, h)];
+			let lw = w;
+			let lh = h;
+			while (Math.max(lw, lh) > 2) {
+				lw = Math.max(1, Math.ceil(lw / 2));
+				lh = Math.max(1, Math.ceil(lh / 2));
+				levels.push(this.#create_target(lw, lh));
+				fills.push(this.#create_target(lw, lh));
+			}
+			// index 0 is the history target of the frame: never deleted with the pyramid
+			low.levels = levels.slice(1);
+			low.fills = fills;
+		}
+		const levels = [source, ...low.levels];
+		const fills = low.fills;
+		const pull = this.#pull_program;
+		gl.useProgram(pull.program);
+		gl.uniform1i(pull.uniform('uTex'), 0);
+		for (let k = 1; k < levels.length; k++) {
+			this.#bind(0, levels[k - 1].texture);
+			this.#draw(levels[k], levels[k].width, levels[k].height);
+		}
+		const push = this.#push_program;
+		gl.useProgram(push.program);
+		gl.uniform1i(push.uniform('uTex'), 0);
+		gl.uniform1i(push.uniform('uCoarse'), 1);
+		for (let k = levels.length - 1; k >= 0; k--) {
+			const coarse = k < levels.length - 1;
+			this.#bind(0, levels[k].texture);
+			this.#bind(1, coarse ? fills[k + 1].texture : null);
+			gl.uniform1f(push.uniform('uHasCoarse'), coarse ? 1 : 0);
+			this.#draw(fills[k], fills[k].width, fills[k].height);
+		}
+		return fills[0];
 	}
 }
 
