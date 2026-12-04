@@ -148,8 +148,10 @@ const CASES = [
 		name: 'kit: glass',
 		code: `export { glass } from ${JSON.stringify(KIT)};`,
 		has: ['glass'],
-		// WebGL engine and shaders: only in pages that use glass
-		budget: 9600
+		// WebGL engine and shaders: only in pages that use glass. The masked pipeline (GTA V Enhanced hands
+		// WebGL a game image that already holds the NUI: the panels are cut out and the hole refilled) adds
+		// four shaders and the marker check, about 1.3 kB
+		budget: 11200
 	}
 ];
 
